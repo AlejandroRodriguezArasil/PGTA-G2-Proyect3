@@ -54,21 +54,12 @@ dashboard/
   paginas/               one file per page (overview, separations, turn, nadp, threshold, explorer,
                          methodology) and comun.py with the pieces they share
   assets/estilo.css      layout of the page, using the CSS variables written by estilo.py
-manual/
-  manual.html            source of the user manual
-  capturas/              screenshots used by the manual (dashboard and console window)
-  User_Manual.pdf        the user manual, made by crear_manual.bat
-crear_manual.bat         manual/manual.html -> manual/User_Manual.pdf (and a copy next to the .exe)
-memoria/
-  memoria.html           source of the project report
-  figuras/               figures of the report (screenshots of the dashboard, full day and 04:00-08:00)
-  Report.pdf             the report, made by crear_memoria.bat
-flujo/
-  software_flow.html     source of the software flow diagram (one landscape A4 page)
-crear_memoria.bat        memoria/memoria.html -> memoria/Report.pdf (and a copy in ../report) and
-                         flujo/software_flow.html -> ../report/Software_flow_P3.pdf
 requirements.txt         libraries and versions
 ```
+
+The sources of the documents (report, user manual and software flow diagram) are not part of the program:
+they are in the folder `fuentes_documentos/`, next to `code/` in the repository (see "User manual" and
+"Report" below).
 
 The code (names of modules, functions and variables, comments and docstrings) is in Spanish; the results
 (CSV column names and values), the messages on screen and this README are in English.
@@ -149,31 +140,33 @@ open, close it first: Windows does not let it be overwritten.
 
 ## User manual
 
-`manual/User_Manual.pdf` (23 pages, in English) is the guide for someone who has never seen the
+`User_Manual.pdf` (23 pages, in English, next to the `.exe`) is the guide for someone who has never seen the
 application: what it does, requirements, how to open and close the executable, the dashboard at a glance,
 the filters, every tab with numbered marks on its screenshot, the tables, the result files and
-troubleshooting. A copy is next to the `.exe`.
+troubleshooting.
 
-To make it again after changing `manual/manual.html`, double-click `crear_manual.bat`: it prints the HTML
-to PDF with Microsoft Edge (headless, it comes with Windows) and copies the PDF to the folder above `code`.
-The screenshots in `manual/capturas/` are of the dashboard page in the browser (1280 × 800, full day
+Its source is `fuentes_documentos/manual/manual.html`. To make the PDF again, double-click
+`fuentes_documentos/crear_manual.bat`: it prints the HTML to PDF with Microsoft Edge (headless, it comes with
+Windows) and writes `User_Manual.pdf` in the delivery folder, next to the `.exe`.
+The screenshots in `fuentes_documentos/manual/capturas/` are of the dashboard page in the browser (1280 × 800, full day
 period, real data) and of the console window of the executable; the numbered marks are red circles
 (#D62828) with a white border and a white number.
 
 ## Report
 
-`memoria/Report.pdf` (36 pages, in English) is the project report: introduction, data and tools, processing
+`report/Report.pdf` (36 pages, in English) is the project report: introduction, data and tools, processing
 steps and methodology of each parameter, design decisions with the sensitivity tables, results of the full day
 and of 04:00-08:00, comparison of both periods, limitations and data anomalies, software (with the flow
 diagram), conclusions and the evaluation criteria with the part of the project that covers each one, with two
 annexes: all the pairs with some
 infringement in the full day (A) and the result files (B). All its
-numbers come from the result CSV files. To make it again after changing `memoria/memoria.html`, double-click
-`crear_memoria.bat` (Microsoft Edge, headless): it also copies the PDF to `report/` of the delivery and prints
-the software flow diagram (`flujo/software_flow.html`) to `report/Software_flow_P3.pdf`.
+numbers come from the result CSV files. Its source is `fuentes_documentos/memoria/memoria.html` (with its
+figures in `fuentes_documentos/memoria/figuras/`). To make it again, double-click
+`fuentes_documentos/crear_memoria.bat` (Microsoft Edge, headless): it writes `report/Report.pdf` and prints the
+software flow diagram (`fuentes_documentos/flujo/software_flow.html`) to `report/Software_flow_P3.pdf`.
 
-The delivery folder (`PGTA_Group_02_P3`) has `LEBLDeparturesAnalysis.exe`, `User_Manual.pdf`, `code/` and
-`report/`, which holds `Report.pdf`, `Software_flow_P3.pdf`, the filled form of the project
+The delivery folder (`PGTA_Group_02_P3`) has `LEBLDeparturesAnalysis.exe`, `User_Manual.pdf`,
+`GitHub_Link.txt`, `code/` and `report/`, which holds `Report.pdf`, `Software_flow_P3.pdf`, the filled form of the project
 (`Formulario_P3_G02.ods`, in Spanish, with the image of the THR polygon `THR_polygon_24L_06R.png`),
 `decoding_summary.csv` and one folder per period with a copy of the result files (CSV and KML):
 `full_day/` and `04-08/`, the two the assignment asks for, and also the other 4-hour slots (`00-04/`,
