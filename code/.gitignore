@@ -1,0 +1,8 @@
+# Entorno virtual de Python (cada uno crea el suyo con requirements.txt)
+.venv/
+
+# Ficheros que genera Python al ejecutar
+__pycache__/
+
+# Ejecutables generados
+*.exe

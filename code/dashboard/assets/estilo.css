@@ -1,0 +1,331 @@
+/*
+  estilo.css
+
+  Aspecto del dashboard. Los colores, las tipografías y las medidas salen de las variables (var(--...))
+  que escribe estilo.variables_css() en la página, así que se cambian en estilo.py. Este fichero solo dice
+  dónde va cada cosa. Lo único escrito aquí son detalles pequeños (bordes de 1 px, separaciones de unos
+  pocos píxeles dentro de un control) y los puntos de corte del diseño responsive (anchos de pantalla).
+*/
+
+/* ---------- Página ---------- */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--familia);
+  font-size: var(--tamano-texto);
+}
+
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ---------- Cabecera ---------- */
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--espacio) * 2);
+  padding: var(--espacio-pequeno) calc(var(--espacio) * 1.5);
+  background: var(--cabecera);
+  border-bottom: 1px solid var(--borde);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.titulo { margin: 0; font-size: var(--tamano-titulo); font-weight: 600; color: var(--texto); }
+.subtitulo { margin: 2px 0 0 0; font-size: var(--tamano-subtitulo); color: var(--texto-secundario); }
+.cabecera-periodo { display: flex; align-items: center; gap: var(--espacio-pequeno); flex-wrap: wrap; }
+.desplegable-periodo { width: var(--ancho-selector-periodo); }
+.selector-etiqueta { color: var(--texto-secundario); font-size: var(--tamano-ayuda); }
+.selector-aviso {
+  color: var(--atencion-texto);
+  background: var(--atencion-fondo);
+  border: 1px solid var(--atencion-borde);
+  border-radius: var(--radio);
+  padding: 2px var(--espacio-pequeno);
+  font-size: var(--tamano-ayuda);
+}
+.cabecera-fuente { margin-left: auto; max-width: 420px; text-align: right; }
+.fuente { margin: 0; font-size: var(--tamano-ayuda); color: var(--texto-suave); line-height: 1.4; }
+
+/* Selector de periodo: botones tipo cápsula; el elegido, en el color de acento */
+.selector-periodo { display: flex; gap: 4px; }
+.selector-periodo label {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: var(--relleno-control);
+  border: 1px solid var(--control-borde);
+  border-radius: var(--radio);
+  background: var(--tarjeta);
+  color: var(--texto);
+  cursor: pointer;
+}
+.selector-periodo input { display: none; }
+.selector-periodo label:has(input:checked) {
+  background: var(--principal);
+  border-color: var(--principal);
+  color: var(--texto-sobre-principal);
+  font-weight: 600;
+}
+.selector-periodo label:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+
+/* ---------- Cuerpo: panel de filtros + contenido ---------- */
+.cuerpo {
+  display: grid;
+  grid-template-columns: var(--ancho-panel-filtros) minmax(0, 1fr);
+  flex: 1;
+}
+
+.panel-filtros {
+  position: sticky;
+  top: var(--alto-cabecera);
+  align-self: start;
+  height: calc(100vh - var(--alto-cabecera));
+  overflow-y: auto;
+  padding: var(--espacio);
+  background: var(--tarjeta);
+  border-right: 1px solid var(--borde);
+}
+.panel-titulo {
+  margin: 0 0 var(--espacio) 0;
+  font-size: var(--tamano-seccion);
+  font-weight: 600;
+  color: var(--texto);
+}
+.filtro { margin-bottom: var(--espacio); }
+.filtro-titulo {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--tamano-ayuda);
+  font-weight: 600;
+  color: var(--texto-secundario);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.deslizador { padding: 0 var(--espacio-pequeno); }
+.filtro-valor { margin-top: 4px; font-size: var(--tamano-ayuda); color: var(--texto-secundario); }
+.casillas label { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; cursor: pointer; }
+.casillas input { accent-color: var(--principal); width: 15px; height: 15px; }
+.muestra-color {
+  display: inline-block;
+  width: var(--lado-muestra-color);
+  height: var(--lado-muestra-color);
+  border-radius: 3px;
+  margin-right: var(--espacio-pequeno);
+}
+.muestra-24l { background: var(--pista-24l); }
+.muestra-06r { background: var(--pista-06r); }
+
+.boton {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--control-borde);
+  border-radius: var(--radio);
+  background: var(--tarjeta-elevada);
+  color: var(--texto);
+  font-family: var(--familia);
+  font-size: var(--tamano-texto);
+  cursor: pointer;
+}
+.boton:hover { border-color: var(--principal); color: var(--principal); }
+.cuenta {
+  margin-top: var(--espacio);
+  padding: var(--espacio-pequeno);
+  border-radius: var(--radio);
+  background: var(--aviso-fondo);
+  border: 1px solid var(--aviso-borde);
+  color: var(--aviso-texto);
+  font-size: var(--tamano-ayuda);
+  text-align: center;
+}
+
+.principal { padding: var(--espacio); min-width: 0; }
+
+/* ---------- Pestañas ---------- */
+.pestanas { margin-bottom: var(--espacio); border-bottom: 1px solid var(--borde); flex-wrap: wrap; }
+.pestana {
+  padding: 10px 14px !important;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 3px solid transparent !important;
+  color: var(--texto-secundario) !important;
+  font-size: var(--tamano-texto);
+  white-space: nowrap;
+}
+.pestana:hover { color: var(--texto) !important; }
+.pestana-activa {
+  color: var(--principal) !important;
+  border-bottom: 3px solid var(--principal) !important;
+  font-weight: 600;
+}
+
+/* ---------- Página, KPI y tarjetas ---------- */
+.pagina { display: flex; flex-direction: column; gap: var(--espacio); }
+
+/* El número de columnas lo decide comun.fila_kpis (--columnas-kpi) para que las filas queden iguales */
+.fila-kpis {
+  display: grid;
+  grid-template-columns: repeat(var(--columnas-kpi), minmax(0, 1fr));
+  gap: var(--espacio-pequeno);
+}
+.kpi {
+  padding: var(--relleno-tarjeta-pequena);
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-left: var(--ancho-franja-kpi) solid var(--control-borde);
+  border-radius: var(--radio);
+}
+.kpi-bien { border-left-color: var(--cumple); }
+.kpi-mal { border-left-color: var(--incumple); }
+.kpi-etiqueta { font-size: var(--tamano-ayuda); color: var(--texto-secundario); line-height: 1.3; }
+.kpi-valor {
+  margin: 4px 0;
+  font-size: var(--tamano-cifra);
+  font-weight: 600;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.kpi-detalle { font-size: var(--tamano-ayuda); color: var(--texto-suave); }
+.kpi-cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: var(--espacio-pequeno); }
+.kpi-estado { font-size: var(--tamano-ayuda); font-weight: 600; white-space: nowrap; }
+.kpi-estado-bien { color: var(--cumple); }
+.kpi-estado-mal { color: var(--incumple); }
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio);
+}
+.tarjeta {
+  min-width: 0;
+  padding: var(--espacio);
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+.tarjeta-completa { grid-column: 1 / -1; }
+.tarjeta-cabecera { margin-bottom: var(--espacio-pequeno); }
+.tarjeta-titulo { margin: 0; font-size: var(--tamano-seccion); font-weight: 600; color: var(--texto); }
+.tarjeta-subtitulo { margin: 4px 0 0 0; font-size: var(--tamano-ayuda); color: var(--texto-secundario); }
+.proximamente { margin: 0; color: var(--texto-suave); }
+
+.detalle-titulo { margin: var(--espacio-pequeno) 0 0 0; font-size: var(--tamano-seccion); color: var(--texto); }
+.detalle-resumen { margin: 4px 0 var(--espacio-pequeno) 0; color: var(--texto-secundario); font-size: var(--tamano-ayuda); }
+
+/* ---------- Tablas resumen, notas, ficha de un vuelo y metodología ---------- */
+.tabla-resumen-contenedor { overflow-x: auto; }
+.tabla-resumen { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.tabla-resumen th, .tabla-resumen td {
+  padding: var(--espacio-pequeno);
+  border: 1px solid var(--borde);
+  text-align: left;
+}
+.tabla-resumen th { background: var(--tarjeta-elevada); color: var(--texto); font-weight: 600; }
+.tabla-resumen td { color: var(--texto); }
+.tabla-resumen td:first-child { font-weight: 600; }
+.celda-bien { color: var(--cumple) !important; font-weight: 600; }
+.celda-mal { color: var(--incumple) !important; font-weight: 600; }
+.celda-na { color: var(--texto-suave) !important; }
+.nota-tabla { margin: var(--espacio-pequeno) 0; color: var(--texto-secundario); font-size: var(--tamano-ayuda); line-height: 1.5; }
+
+.selector-pagina { display: flex; align-items: center; gap: var(--espacio-pequeno); }
+
+.ficha { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.ficha-dato {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: var(--espacio-pequeno);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--borde);
+}
+.ficha-etiqueta { color: var(--texto-secundario); font-size: var(--tamano-ayuda); }
+.ficha-valor { color: var(--texto); }
+
+.metodo { line-height: 1.55; }
+/* Líneas no demasiado largas en pantallas grandes, para que el texto se lea bien */
+.metodo-lista, .metodo-subtitulo { max-width: 120ch; }
+.metodo-lista { margin: var(--espacio-pequeno) 0 0 0; padding-left: 20px; color: var(--texto); }
+.metodo-lista li { margin-bottom: 6px; }
+.metodo-subtitulo { margin: var(--espacio) 0 var(--espacio-pequeno) 0; font-size: var(--tamano-texto); color: var(--texto); }
+
+/* ---------- Avisos ---------- */
+.aviso, .aviso-atencion {
+  padding: var(--relleno-control);
+  border-radius: var(--radio);
+  font-size: var(--tamano-ayuda);
+  line-height: 1.4;
+}
+.aviso { background: var(--aviso-fondo); border: 1px solid var(--aviso-borde); color: var(--aviso-texto); }
+.aviso-atencion {
+  background: var(--atencion-fondo);
+  border: 1px solid var(--atencion-borde);
+  color: var(--atencion-texto);
+  margin-bottom: var(--espacio-pequeno);
+}
+
+/* ---------- Tabla (DataTable): lo que no se puede poner desde Python ---------- */
+.dash-spreadsheet-container .dash-spreadsheet-inner input:not([type=radio]):not([type=checkbox]) {
+  color: var(--texto) !important;
+  background: var(--fondo) !important;
+}
+.dash-spreadsheet-container .dash-spreadsheet-inner th.dash-filter input::placeholder { color: var(--texto-suave); }
+.export {
+  margin-bottom: var(--espacio-pequeno);
+  padding: var(--relleno-control);
+  border: 1px solid var(--principal);
+  border-radius: var(--radio);
+  background: transparent;
+  color: var(--principal);
+  font-family: var(--familia);
+  cursor: pointer;
+}
+.export:hover { background: var(--principal); color: var(--texto-sobre-principal); }
+.previous-next-container { color: var(--texto-secundario); }
+/* Tooltip de las celdas de las tablas (texto entero) */
+.dash-table-tooltip {
+  background: var(--tarjeta-elevada) !important;
+  color: var(--texto) !important;
+  border: 1px solid var(--control-borde) !important;
+  font-family: var(--familia);
+  font-size: var(--tamano-ayuda);
+}
+.previous-next-container button {
+  color: var(--texto) !important;
+  background: var(--tarjeta-elevada) !important;
+  border: 1px solid var(--control-borde) !important;
+  border-radius: 4px;
+}
+.previous-next-container button:disabled { opacity: 0.4; }
+.previous-next-container input { background: var(--fondo); color: var(--texto); border: 1px solid var(--borde); }
+
+/* ---------- Diseño responsive ---------- */
+/* Pantalla mediana: las gráficas van una debajo de otra */
+@media (max-width: 1180px) {
+  .rejilla { grid-template-columns: minmax(0, 1fr); }
+  .fila-kpis { grid-template-columns: repeat(auto-fill, minmax(var(--ancho-minimo-kpi), 1fr)); }
+}
+/* Portátil pequeño: la fuente de los datos baja debajo del título */
+@media (max-width: 1200px) {
+  .cabecera { flex-wrap: wrap; gap: var(--espacio-pequeno) var(--espacio); }
+  .cabecera-fuente { margin-left: 0; max-width: none; text-align: left; flex-basis: 100%; }
+  .panel-filtros { top: var(--alto-cabecera-dos-lineas); height: calc(100vh - var(--alto-cabecera-dos-lineas)); }
+}
+/* Pantalla estrecha: el panel de filtros pasa a ir encima del contenido */
+@media (max-width: 860px) {
+  .cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .panel-filtros { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--borde); }
+}
+
+/* Barra de desplazamiento horizontal de las tablas que no caben enteras: con el tema oscuro la del
+   navegador casi no se ve, así que se le da alto y color para que se note que hay más columnas. */
+.dash-spreadsheet-container::-webkit-scrollbar,
+.tabla-resumen-contenedor::-webkit-scrollbar { height: var(--alto-barra-desplazamiento); }
+.dash-spreadsheet-container::-webkit-scrollbar-track,
+.tabla-resumen-contenedor::-webkit-scrollbar-track { background: var(--fondo); }
+.dash-spreadsheet-container::-webkit-scrollbar-thumb,
+.tabla-resumen-contenedor::-webkit-scrollbar-thumb {
+  background: var(--control-borde);
+  border-radius: var(--radio);
+}

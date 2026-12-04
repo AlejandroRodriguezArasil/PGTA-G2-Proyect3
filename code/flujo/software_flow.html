@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Software Flow - PGTA Project 3</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  body {
+    font-family: Arial, Helvetica, sans-serif; color: #1b2433;
+    width: 297mm; height: 210mm; padding: 9mm 10mm 7mm 10mm;
+    display: flex; flex-direction: column;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  code, .fn { font-family: Consolas, "Courier New", monospace; }
+
+  /* Cabecera */
+  .cabecera { display: flex; justify-content: space-between; align-items: flex-end;
+              border-bottom: 1.5px solid #1b2433; padding-bottom: 2.2mm; }
+  .cabecera h1 { margin: 0; font-size: 21px; color: #13213a; }
+  .cabecera .sub { margin-top: 1mm; font-size: 11px; color: #505a6b; }
+  .cabecera .grupo { text-align: right; font-size: 10px; color: #505a6b; }
+  .cabecera .grupo b { display: block; font-size: 11px; color: #13213a; }
+
+  /* Paneles */
+  .paneles { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1.32fr; gap: 3.5mm; margin-top: 3.5mm; }
+  .panel { background: #f4f6f9; border: 1px solid #dfe3ea; border-radius: 6px; padding: 2.5mm 3mm;
+           display: flex; flex-direction: column; align-items: center; }
+  .panel h2 { margin: 0 0 2mm 0; font-size: 11.5px; color: #13213a; }
+  .panel.azul h2 { color: #1f6fe0; }
+  .panel.naranja h2 { color: #d9800b; }
+  .panel.verde h2 { color: #2c8a3e; }
+
+  /* Cajas */
+  .caja { width: 100%; border: 1.4px solid #1b2433; border-radius: 6px; background: #ffffff; flex: none;
+          padding: 1.6mm 2mm; text-align: center; font-size: 9.6px; line-height: 1.3; }
+  .caja b { font-size: 9.8px; }
+  .caja .fn { display: block; margin-top: 0.7mm; font-size: 8.3px; color: #4b5566; }
+  .caja .nota { display: block; margin-top: 0.5mm; font-size: 8.2px; color: #4b5566; }
+  .caja.azul { border-color: #1f6fe0; background: #eaf2fd; }
+  .caja.azul .fn { color: #1f5fc4; }
+  .caja.naranja { border-color: #e08a14; background: #fdf3e5; }
+  .caja.naranja .fn { color: #b86a00; }
+  .caja.verde { border-color: #2c8a3e; background: #eaf5ec; }
+  .caja.verde .fn { color: #24763a; }
+  .caja.inicio { background: #13213a; color: #ffffff; border-color: #13213a; border-radius: 14px; }
+  .caja.inicio .fn { color: #c9d3e3; }
+  .caja.fin { background: #2c8a3e; color: #ffffff; border-color: #2c8a3e; border-radius: 14px; }
+  .caja.fin .fn { color: #dff1e2; }
+  .caja.dato { border-radius: 0; transform: skewX(-12deg); }
+  .caja.dato > * { transform: skewX(12deg); }
+  .caja.dato > span.txt { display: block; }
+  .caja.fichero { border-style: dashed; }
+
+  /* Decisión (rombo) */
+  .decision { position: relative; width: 62%; height: 12.5mm; display: flex; align-items: center;
+              justify-content: center; text-align: center; font-size: 9.3px; font-weight: bold; }
+    .decision svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .decision span { position: relative; }
+
+  /* Flechas */
+  .flecha { width: 0; flex: 1 1 4.2mm; min-height: 4.2mm; max-height: 11mm; border-left: 1.6px solid #8d97a8; position: relative; }
+  .flecha::after { content: ""; position: absolute; left: -4.6px; bottom: -1px; border: 4px solid transparent;
+                   border-top: 5px solid #8d97a8; border-bottom: 0; }
+  .flecha.corta { flex: none; height: 3mm; min-height: 0; }
+  .etiqueta-flecha { font-size: 8.2px; color: #505a6b; font-weight: bold; margin: -0.6mm 0 0 0; }
+
+  /* Dos ramas */
+  .ramas { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; align-items: start; }
+  .rama { display: flex; flex-direction: column; align-items: center; }
+  .rama .titulo { font-size: 8.4px; font-weight: bold; color: #505a6b; margin-bottom: 0.8mm; }
+
+  /* Análisis */
+  .analisis { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; }
+  .analisis .caja { text-align: left; padding: 1.5mm 2mm; }
+  .analisis .caja b { display: block; margin-bottom: 0.4mm; }
+  .salida { display: block; margin-top: 0.8mm; padding-top: 0.6mm; border-top: 1px dashed #c5ccd8;
+            font-family: Consolas, "Courier New", monospace; font-size: 8px; color: #2c8a3e; }
+  .tag { display: inline-block; font-size: 7.6px; font-weight: bold; padding: 0.2mm 1.3mm; border-radius: 3px;
+         background: #1f6fe0; color: #ffffff; margin-left: 1mm; vertical-align: 1px; }
+  .tag.gris { background: #8d97a8; }
+
+  .bucle { width: 100%; font-size: 8.2px; color: #505a6b; text-align: center; margin-top: 1.2mm;
+           border: 1px dashed #b7bfcc; border-radius: 5px; padding: 1mm 1.5mm; background: #ffffff; }
+  .conector { display: flex; align-items: center; gap: 1.5mm; font-size: 8.4px; color: #505a6b; flex: none; }
+  .conector .c { display: inline-flex; width: 5.2mm; height: 5.2mm; border-radius: 50%; background: #13213a; color: #fff;
+                 font-weight: bold; font-size: 9px; align-items: center; justify-content: center; }
+
+  /* Leyenda */
+  .leyenda { display: flex; gap: 4.5mm; white-space: nowrap; align-items: center; justify-content: center; margin-top: 3mm;
+             padding-top: 2mm; border-top: 1px solid #dfe3ea; font-size: 9px; color: #505a6b; }
+  .leyenda .m { display: inline-block; width: 9mm; height: 4mm; border: 1.3px solid #1b2433; border-radius: 3px;
+                vertical-align: middle; margin-right: 1.5mm; background: #fff; }
+  .leyenda .m.inicio { background: #13213a; border-color: #13213a; border-radius: 8px; }
+  .leyenda .m.dato { border-radius: 0; transform: skewX(-12deg); }
+  .leyenda .m.fichero { border-style: dashed; }
+  .leyenda .m.verde { background: #eaf5ec; border-color: #2c8a3e; }
+  .leyenda .rombo { display: inline-block; width: 5mm; height: 5mm; border: 1.3px solid #1b2433;
+                    transform: rotate(45deg) scale(0.75); vertical-align: middle; margin-right: 1.5mm; }
+</style>
+</head>
+<body>
+
+<div class="cabecera">
+  <div>
+    <h1>Software Flow</h1>
+    <div class="sub">From the ASTERIX .ast files to the dashboard: the steps, the files and the functions that do them</div>
+  </div>
+  <div class="grupo"><b>PGTA, Project 3</b>Group 02</div>
+</div>
+
+<div class="paneles">
+
+  <!-- 1. Radar data -->
+  <div class="panel azul">
+    <h2>1. Radar data (ASTERIX CAT048)</h2>
+
+    <div class="caja inicio"><b>Start: LEBLDeparturesAnalysis.exe</b>
+      <span class="fn">lanzador.py · Ventana.calcular</span></div>
+    <div class="flecha"></div>
+    <div class="decision"><svg viewBox="0 0 100 40" preserveAspectRatio="none"><polygon points="50,1 99,20 50,39 1,20" fill="#ffffff" stroke="#1b2433" stroke-width="1.1" vector-effect="non-scaling-stroke"/></svg><span>.ast files in the<br>chosen folder?</span></div>
+
+    <div class="ramas">
+      <div class="rama">
+        <div class="etiqueta-flecha">Yes</div>
+        <div class="flecha corta"></div>
+        <div class="caja dato"><span class="txt"><b>Read each .ast</b><span class="fn">lector.leer_fichero</span></span></div>
+        <div class="flecha corta"></div>
+        <div class="caja azul"><b>Decode the CAT048 blocks</b><span class="nota">one QNH state for the whole day</span>
+          <span class="fn">asterix.decodificar_fichero<br>decodificar.decodificar_bloque</span></div>
+      </div>
+      <div class="rama">
+        <div class="etiqueta-flecha">No</div>
+        <div class="flecha corta"></div>
+        <div class="caja fichero"><b>Radar CSV files included in the program</b>
+          <span class="nota">decoded beforehand with this same software from the six .ast files</span>
+          <span class="fn">datos/radar/</span></div>
+        <div class="flecha corta"></div>
+        <div class="conector"><span class="c">A</span>already filtered</div>
+      </div>
+    </div>
+
+    <div class="flecha" style="margin-right: 50%; flex: none; height: 5mm;"></div>
+    <div class="caja azul"><b>Filters</b>
+      <span class="nota">position · inside the area · airborne · with FL · QNH-corrected altitude &le; 6000 ft</span>
+      <span class="fn">cat048 / geo / qnh (decoder) · asterix.aplicar_filtros</span></div>
+    <div class="flecha"></div>
+    <div class="caja azul"><b>Remove the repeated messages</b>
+      <span class="nota">the ~1 min overlap between consecutive files</span>
+      <span class="fn">asterix.decodificar_fichero</span></div>
+    <div class="flecha"></div>
+    <div class="caja dato fichero"><span class="txt"><b>Radar CSV, one per 4 h slot</b>
+      <span class="fn">radar_00-04.csv ... radar_20-24.csv<br>decoding_summary.csv</span></span></div>
+    <div class="flecha corta"></div>
+    <div class="conector"><span class="c">A</span>to panel 2</div>
+    <div class="bucle">Decoder modules copied from Project 2 in <code>decodificador/</code>:
+      lector, decodificar, cat048, bds, qnh, geo, filtros, exportar_csv</div>
+  </div>
+
+  <!-- 2. Flight plans and trajectories -->
+  <div class="panel naranja">
+    <h2>2. Flight plans and trajectories</h2>
+    <div class="conector"><span class="c">A</span>radar CSV files</div>
+    <div class="flecha corta"></div>
+
+    <div class="caja dato"><span class="txt"><b>Read the radar CSV and the four Excel inputs</b>
+      <span class="fn">carga.leer_radar · leer_planes<br>leer_clasificacion · leer_tablas_misma_sid</span></span></div>
+    <div class="flecha"></div>
+    <div class="caja naranja"><b>Flight plans: runway and SID</b>
+      <span class="nota">24L / 06R · SID from the plan, the route name, the BLxxx waypoints or the most frequent ·
+        wake (ICAO) · engine class · same-SID group</span>
+      <span class="fn">planes.preparar_planes · completar_sid</span></div>
+    <div class="flecha"></div>
+    <div class="caja naranja"><b>Complete the missing callsigns</b>
+      <span class="nota">from the TA (Mode S address), then from the Mode 3/A</span>
+      <span class="fn">radar.completar_callsign</span></div>
+    <div class="flecha"></div>
+    <div class="caja naranja"><b>Associate radar and flight plans</b>
+      <span class="nota">same callsign, from ATOT &minus; 2 min to ATOT + 30 min</span>
+      <span class="fn">radar.asociar_planes</span></div>
+    <div class="flecha"></div>
+    <div class="caja naranja"><b>Stereographic projection (x, y)</b>
+      <span class="nota">GeoUtils: lat, lon, h &rarr; plane centred on the TMA, in NM</span>
+      <span class="fn">radar.calcular_xy &rarr; geo (decoder)</span></div>
+    <div class="flecha"></div>
+    <div class="caja naranja"><b>Altitude of departures with no corrected altitude</b>
+      <span class="nota">QNH from the BP of the other aircraft</span>
+      <span class="fn">altitud.estimar_altitudes</span></div>
+    <div class="flecha"></div>
+    <div class="caja dato fichero"><span class="txt"><b>Trajectories of the period</b>
+      <span class="fn">departure_trajectories.csv<br>radar.tabla_trayectorias</span></span></div>
+    <div class="flecha corta"></div>
+    <div class="conector"><span class="c">B</span>to panel 3</div>
+    <div class="bucle"><b>For each period</b> (<code>main.calcular_periodo</code>): full day and the six 4 h slots,
+      by ATOT. Steps from the association to the end of panel 3 are repeated.</div>
+  </div>
+
+  <!-- 3. Analyses, results and dashboard -->
+  <div class="panel verde">
+    <h2>3. Analyses, results and dashboard</h2>
+    <div class="conector"><span class="c">B</span>trajectories of the period</div>
+    <div class="flecha corta"></div>
+
+    <div class="caja verde" style="width: 72%;"><b>1 s interpolation</b>
+      <span class="nota">position linear, altitude = previous + IVV &times; t, IAS / heading of the detections</span>
+      <span class="fn">interpolacion.muestras_vuelo · muestras_entre</span></div>
+    <div class="flecha"></div>
+
+    <div class="analisis">
+      <div class="caja azul"><b>Separations <span class="tag">24L + 06R</span></b>
+        consecutive departures by ATOT; leader interpolated at each follower detection; TWR and TMA zones;
+        radar 3 NM, wake (distance and time), LoA; loss of separation (&lt; 1000 ft)
+        <span class="fn">separaciones.calcular_separaciones</span>
+        <span class="salida">separations.csv<br>separation_samples.csv</span></div>
+      <div class="caja azul"><b>Start of the turn <span class="tag">24L</span></b>
+        RA &gt; 3&deg; (or TTA, or heading), placed to the second with the 1 s samples; window 402-500 ft;
+        radial from DVOR BCN; R-234 crossing
+        <span class="fn">viraje.calcular_viraje · tabla_sensibilidad</span>
+        <span class="salida">turn_24L.csv · turn_24L.kml<br>turn_sensitivity.csv</span></div>
+      <div class="caja azul"><b>NADP <span class="tag">24L</span></b>
+        IAS at the first 1 s sample &ge; 800 ft and &ge; 3000 ft; difference &lt; 15 kt &rarr; NADP 1, otherwise NADP 2
+        <span class="fn">nadp.calcular_nadp · tabla_sensibilidad</span>
+        <span class="salida">nadp_24L.csv<br>nadp_sensitivity.csv</span></div>
+      <div class="caja azul"><b>Threshold (DER) <span class="tag">24L + 06R</span></b>
+        1 s samples inside the THR polygon (&plusmn;60 m, 150 m before and after the DER); altitude and IAS
+        of the sample closest to the DER line
+        <span class="fn">umbral.calcular_umbral</span>
+        <span class="salida">thr_altitude_speed.csv</span></div>
+    </div>
+
+    <div class="flecha"></div>
+    <div class="caja dato fichero"><span class="txt"><b>Result CSV files of each period</b>
+      <span class="fn">main.calcular_analisis · guardar_csv &rarr; results/&lt;period&gt;/</span></span></div>
+    <div class="flecha"></div>
+    <div class="caja naranja"><b>Dashboard (Dash + Plotly)</b>
+      <span class="nota">reads the result CSV files (no recalculation) · period and filters · charts and tables</span>
+      <span class="fn">dashboard/datos.py (cargar_periodo, aplicar_filtros) · graficos.py · paginas/ · app.py</span></div>
+    <div class="flecha"></div>
+    <div class="caja fin"><b>End: dashboard in the browser</b>
+      <span class="fn">app.servir · abrir_navegador &rarr; http://127.0.0.1:8050</span></div>
+  </div>
+
+</div>
+
+<div class="leyenda">
+  <span><span class="m inicio"></span>Start / end</span>
+  <span><span class="m dato"></span>Data input or output</span>
+  <span><span class="m fichero"></span>File written or included</span>
+  <span><span class="m"></span>Process (and the function that does it)</span>
+  <span><span class="rombo"></span>Decision</span>
+  <span class="conector"><span class="c">A</span>Connector: continues at the same letter</span>
+  <span><code style="font-size:9px; color:#4b5566;">modulo.funcion</code> Python file and function</span>
+</div>
+
+</body>
+</html>

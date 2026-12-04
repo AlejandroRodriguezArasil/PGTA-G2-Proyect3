@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LEBL Departures Analysis · User Manual</title>
+<!--
+  Fuente del manual de uso. Se convierte a PDF con crear_manual.bat (Microsoft Edge en modo headless).
+  Mismo estilo que el manual del Proyecto 2: documento claro para leerlo e imprimirlo, con las capturas
+  del dashboard (tema oscuro) y las marcas numeradas en rojo.
+  Las capturas están en capturas/: son de la página del dashboard en el navegador (1280 × 800, periodo
+  día entero) y de la ventana del ejecutable.
+-->
+<style>
+  /* Colores del documento. Las pistas, cumple / incumple y NADP 1 / NADP 2 llevan los mismos colores
+     que el dashboard (dashboard/estilo.py). */
+  :root {
+    --fondo: #F2F4F7;
+    --tarjeta: #FFFFFF;
+    --borde: #DCE1E8;
+    --texto: #1B2430;
+    --texto-secundario: #5F6B7A;
+    --cabecera: #14243A;
+    --cabecera-suave: #A9B6C8;
+    --principal: #1F5FAD;
+    --aviso-fondo: #E8F1FC;
+    --aviso-texto: #1F4E8C;
+    --resaltado: #D62828;        /* color de las marcas numeradas, el mismo que en las capturas */
+    --pista-24l: #4D9CFF;
+    --pista-06r: #FFA23A;
+    --cumple: #4CC98A;
+    --incumple: #FF6B6B;
+    --nadp-1: #C792EA;
+    --nadp-2: #F2D16B;
+    --tabla-cabecera: #E7ECF2;
+    --tabla-alterna: #F7F9FB;
+  }
+
+  @page {
+    size: A4;
+    margin: 16mm 16mm 18mm 16mm;
+    @bottom-center {
+      content: "LEBL Departures Analysis · User Manual · " counter(page);
+      font-family: "Segoe UI", sans-serif;
+      font-size: 8pt;
+      color: #5F6B7A;
+    }
+  }
+  @page :first {
+    @bottom-center { content: none; }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    color: var(--texto);
+    background: var(--tarjeta);
+  }
+  .pagina { break-after: page; }
+  .pagina:last-child { break-after: auto; }
+
+  h2 {
+    font-size: 16pt;
+    margin: 0 0 3mm 0;
+    padding: 2.5mm 4mm;
+    color: #FFFFFF;
+    background: var(--cabecera);
+    border-radius: 2mm;
+  }
+  h2.siguiente { margin-top: 5mm; }
+  h3 {
+    font-size: 12pt;
+    margin: 4mm 0 2mm 0;
+    color: var(--principal);
+  }
+  h3.primero { margin-top: 0; }
+  p { margin: 0 0 2.5mm 0; }
+  b { font-weight: 600; }
+  code, .mono { font-family: Consolas, monospace; font-size: 9.5pt; }
+
+  img.captura {
+    display: block;
+    max-width: 100%;
+    border: 1px solid var(--borde);
+    border-radius: 1.5mm;
+    margin: 0 auto 2.5mm auto;
+  }
+
+  /* Paso: número a la izquierda, texto e imagen a la derecha */
+  .paso {
+    display: flex;
+    gap: 4mm;
+    margin: 0 0 3mm 0;
+    break-inside: avoid;
+  }
+  .paso .numero {
+    flex: 0 0 8mm;
+    height: 8mm;
+    border-radius: 50%;
+    background: var(--principal);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 11pt;
+    text-align: center;
+    line-height: 8mm;
+  }
+  .paso .contenido { flex: 1; }
+  .paso .contenido p { margin-bottom: 2mm; }
+
+  /* Imagen y lista una al lado de la otra */
+  .lado-a-lado {
+    display: flex;
+    gap: 6mm;
+    align-items: flex-start;
+    break-inside: avoid;
+  }
+  .lado-a-lado > .texto { flex: 1; }
+
+  /* Marcas numeradas en rojo, como las de las capturas */
+  .marca {
+    display: inline-block;
+    width: 5.5mm;
+    height: 5.5mm;
+    border-radius: 50%;
+    background: var(--resaltado);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 8.5pt;
+    text-align: center;
+    line-height: 5.5mm;
+    text-indent: 0;
+    margin: 0 0.6mm;
+    vertical-align: 0.3mm;
+  }
+  ul.marcas .marca { margin: 0 2mm 0 0; }
+  ul.marcas { list-style: none; padding: 0; margin: 1mm 0 3mm 0; }
+  ul.marcas li { margin: 0 0 1.8mm 0; padding-left: 7.5mm; text-indent: -7.5mm; }
+
+  /* Cuadros de aviso */
+  .nota {
+    background: var(--aviso-fondo);
+    color: var(--aviso-texto);
+    border-left: 1.2mm solid var(--principal);
+    border-radius: 1.5mm;
+    padding: 2.5mm 4mm;
+    margin: 3mm 0;
+    break-inside: avoid;
+  }
+  .nota p:last-child { margin-bottom: 0; }
+
+  /* Tablas */
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm 0; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid var(--borde); padding: 1.6mm 2.5mm; text-align: left; vertical-align: top; }
+  th { background: var(--tabla-cabecera); font-weight: 600; }
+  tr:nth-child(even) td { background: var(--tabla-alterna); }
+  td.fichero { white-space: nowrap; font-family: Consolas, monospace; font-size: 9pt; }
+
+  /* Punto de color delante del nombre del color (el texto sigue en oscuro para que se lea bien) */
+  .punto { display: inline-block; width: 3mm; height: 3mm; border-radius: 50%; margin: 0 1mm 0 0.5mm; vertical-align: -0.2mm; }
+  .punto.p24l { background: var(--pista-24l); }
+  .punto.p06r { background: var(--pista-06r); }
+  .punto.verde { background: var(--cumple); }
+  .punto.rojo { background: var(--incumple); }
+  .punto.magenta { background: #E36FD0; }
+  .punto.nadp1 { background: var(--nadp-1); }
+  .punto.nadp2 { background: var(--nadp-2); }
+
+  /* Portada */
+  .portada {
+    height: 262mm;
+    display: flex;
+    flex-direction: column;
+  }
+  .portada .banda {
+    background: var(--cabecera);
+    color: #FFFFFF;
+    border-radius: 3mm;
+    padding: 16mm 14mm 14mm 14mm;
+  }
+  .portada .banda .tipo { color: var(--cabecera-suave); font-size: 11pt; letter-spacing: 0.5mm; margin: 0 0 4mm 0; }
+  .portada h1 { font-size: 30pt; margin: 0; line-height: 1.15; }
+  .portada .banda .subtitulo { font-size: 18pt; color: var(--cabecera-suave); margin: 2mm 0 0 0; }
+  .portada .captura-portada { margin: 12mm auto 0 auto; width: 160mm; }
+  .portada .captura-portada img { box-shadow: 0 1mm 4mm rgba(20, 36, 58, 0.25); }
+  .portada .datos {
+    margin-top: auto;
+    border-top: 1px solid var(--borde);
+    padding-top: 5mm;
+    font-size: 11pt;
+    color: var(--texto-secundario);
+  }
+  .portada .datos p { margin: 0 0 1mm 0; }
+  .portada .datos .grande { font-size: 13pt; color: var(--texto); font-weight: 600; }
+</style>
+<body>
+
+<!-- ============================== Portada ============================== -->
+<section class="pagina portada">
+  <div class="banda">
+    <p class="tipo">RWY 24L · RWY 06R · ASTERIX CAT048</p>
+    <h1>LEBL Departures Analysis</h1>
+    <p class="subtitulo">User Manual</p>
+  </div>
+  <div class="captura-portada">
+    <img class="captura" src="capturas/portada.png" alt="The dashboard, Overview tab">
+  </div>
+  <div class="datos">
+    <p class="grande">PGTA · Project 3</p>
+    <p>Group 02</p>
+    <p>December 2026</p>
+  </div>
+</section>
+
+<!-- ============================== 1, 2 y 3 ============================== -->
+<section class="pagina">
+  <h2>1. What the application does</h2>
+  <p>LEBL Departures Analysis computes statistics of the departures from Barcelona-El Prat on runways <b>24L</b> and <b>06R</b>: separations between consecutive departures (radar, wake and LoA minimums), start of the turn and radial 234 (24L), noise abatement procedure NADP (24L), and altitude and IAS over the threshold (both runways).</p>
+  <p>The data are the detections of the Barcelona radar (ASTERIX CAT048), decoded by the program itself with the decoder of our Project 2, and the departure flight plans of the test day. The results are shown in an interactive dashboard in the web browser.</p>
+
+  <h2 class="siguiente">2. Requirements</h2>
+  <ul>
+    <li><b>Windows</b> (64-bit). Nothing has to be installed: the executable carries Python, the libraries and the data.</li>
+    <li>Optionally, the <b>.ast files</b> of the radar (the six 4-hour files of the test day). Without them, the program uses the radar data it carries, already decoded by this same software from those files.</li>
+    <li>A <b>web browser</b> (Edge, Chrome, Firefox...). The dashboard opens in the default browser.</li>
+    <li><b>Internet</b>, only for the background of the maps (streets and coast). Without internet everything works the same, with a plain background and a notice above each map.</li>
+  </ul>
+
+  <h2 class="siguiente">3. Getting started</h2>
+  <div class="paso">
+    <div class="numero">1</div>
+    <div class="contenido"><p>Double-click <b>LEBLDeparturesAnalysis.exe</b>. The first time, Windows may show <b>"Windows protected your PC"</b> (SmartScreen, because the executable is not signed): click <b>"More info"</b> and then <b>"Run anyway"</b>. After a few seconds the program window opens. A console window with technical messages opens behind it: leave it open.</p></div>
+  </div>
+  <div class="paso">
+    <div class="numero">2</div>
+    <div class="contenido">
+      <div class="lado-a-lado">
+        <img class="captura" src="capturas/ventana.png" style="width: 88mm; margin: 0;" alt="Window of the executable while decoding">
+        <div class="texto">
+          <ul class="marcas">
+            <li><span class="marca">1</span><b>Folder with the .ast files</b> and, below, how many .ast files it has. At the start, the folder <b>Asterix files - Radar data</b> if it is next to the executable; if it is not, <b>No folder selected</b> (step 3).</li>
+            <li><span class="marca">2</span><b>Choose folder...</b> to use another folder with the .ast files.</li>
+            <li><span class="marca">3</span><b>Run analysis:</b> decodes the .ast files and computes every period.</li>
+            <li><span class="marca">4</span><b>Progress bar</b> and the step being done.</li>
+            <li><span class="marca">5</span><b>Open dashboard,</b> active when the analysis ends.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="paso">
+    <div class="numero">3</div>
+    <div class="contenido">
+      <div class="lado-a-lado">
+        <div class="texto"><p>Click <b>Run analysis</b>. Decoding the six .ast files takes about one minute and the rest of the analysis less than a minute.</p><p>Without a folder (example on the right), the window says <b>No folder selected</b> and a note in blue says that the radar data included in the program will be used, decoded with this same software from the six .ast files of the test day; <b>Choose folder...</b> decodes other .ast files. If a chosen folder has no .ast files, the window says so in yellow and the same data are used. At the end the bar is full and the window says where the result files are (section 8).</p></div>
+        <img class="captura" src="capturas/ventana_fin.png" style="width: 88mm; margin: 0;" alt="Window at the end of the analysis, with no folder selected">
+      </div>
+    </div>
+  </div>
+  <div class="paso">
+    <div class="numero">4</div>
+    <div class="contenido"><p>Click <b>Open dashboard</b>: it opens in the default browser. If it does not, type <b class="mono">http://127.0.0.1:8050</b> in the address bar. It is served only to this computer: nothing is sent outside.</p></div>
+  </div>
+  <div class="paso">
+    <div class="numero">5</div>
+    <div class="contenido"><p>To stop the dashboard, <b>close the program window</b>. Closing the browser tab does not stop it.</p></div>
+  </div>
+
+  <h3>Running it from the source code</h3>
+  <p>The folder <b>code</b> has the same program as Python source code (its README has all the details). With Python 3 installed, open a terminal in that folder and run:</p>
+  <table>
+    <tr><th style="width: 78mm;">Command</th><th>What it does</th></tr>
+    <tr><td class="fichero">pip install -r requirements.txt</td><td>Installs the libraries (pandas, openpyxl, dash and plotly), only the first time.</td></tr>
+    <tr><td class="fichero">python lanzador.py</td><td>Opens the same window as the executable.</td></tr>
+    <tr><td class="fichero">python main.py "&lt;folder with the .ast&gt;"</td><td>Decodes the .ast files and computes every period, without the window. Without the folder, it uses the radar data already decoded in <b>code\datos\radar</b>. The results are written in <b>code\resultados</b>.</td></tr>
+    <tr><td class="fichero">python -m dashboard.app</td><td>Opens the dashboard with the results already computed.</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 4 ============================== -->
+<section class="pagina">
+  <h2>4. The dashboard at a glance</h2>
+  <p>All the pages have the same layout. The example is the <b>Separations</b> tab with the full day.</p>
+  <img class="captura" src="capturas/vista_general.png" alt="The dashboard and its parts">
+  <ul class="marcas">
+    <li><span class="marca">1</span><b>Header:</b> name of the application and the runways analysed.</li>
+    <li><span class="marca">2</span><b>Period selector:</b> click it and choose <b>Full day</b> (all the departures of the day, selected at the start) or one of the six 4-hour slots of the radar files, from <b>00:00-04:00</b> to <b>20:00-24:00</b>.</li>
+    <li><span class="marca">3</span><b>Source of the data</b> (the radar decoded by this program and the flight plans) and the hours covered by the radar detections of the period. Only if some departures of the period have no radar data, it also says how many are not shown.</li>
+    <li><span class="marca">4</span><b>Filters panel</b> (section 5). The filters apply to every tab.</li>
+    <li><span class="marca">5</span><b>Tabs:</b> one per analysis (section 6). Click a tab to change the page; the filters are kept.</li>
+    <li><span class="marca">6</span><b>Indicator cards:</b> the key numbers of the page. A card with a <span class="punto verde"></span>green or <span class="punto rojo"></span>red stripe on the left also says <b>OK</b> or <b>Infringement</b> in words.</li>
+    <li><span class="marca">7</span><b>Tables:</b> small summary tables, and below the charts, a table with one row per departure or pair (section 7).</li>
+    <li><span class="marca">8</span><b>Charts and maps:</b> each card has a title, a one-line explanation of how to read it, and axes with units. Hover a bar, point or line to see its values. With the buttons that appear at the top right of a chart you can zoom, pan, go back to the initial view or save it as an image.</li>
+  </ul>
+  <div class="nota">
+    <p>Scroll down to see the whole page. The header and the filters panel stay in place.</p>
+  </div>
+</section>
+
+<!-- ============================== 5 ============================== -->
+<section class="pagina">
+  <h2>5. Filters</h2>
+  <div class="lado-a-lado">
+    <img class="captura" src="capturas/filtros.png" style="width: 58mm; margin: 0;" alt="Filters panel">
+    <div class="texto">
+      <ul class="marcas">
+        <li><span class="marca">1</span><b>Runway:</b> tick or untick RWY 24L and RWY 06R. The colour square is the colour of the runway in every chart: <span class="punto p24l"></span>blue 24L, <span class="punto p06r"></span>orange 06R.</li>
+        <li><span class="marca">2</span><b>ATOT time range (UTC):</b> drag the two ends of the bar to keep only the departures whose take-off time (ATOT) is inside the range. It moves in steps of 15 minutes; the text below says the range chosen.</li>
+        <li><span class="marca">3</span><b>Airline:</b> first 3 letters of the callsign (for example VLG, RYR).</li>
+        <li><span class="marca">4</span><b>Aircraft type</b> (for example A320, B738).</li>
+        <li><span class="marca">5</span><b>Wake category:</b> Light, Medium, Heavy or Super Heavy.</li>
+        <li><span class="marca">6</span><b>SID</b> of the departure.</li>
+        <li><span class="marca">7</span><b>Reset filters:</b> goes back to all the departures of the period.</li>
+        <li><span class="marca">8</span><b>Counter:</b> how many departures of the period match the filters.</li>
+      </ul>
+      <h3>How to use the lists (3 to 6)</h3>
+      <p>Click the list and choose one or more values; type to search in it. While it shows <b>All</b> (nothing chosen), the filter does not remove anything. To remove a value, click the cross next to it.</p>
+      <div class="nota">
+        <p>All the tabs use the same filtered departures, so the numbers agree between tabs.</p>
+        <p>A pair of consecutive departures is kept when its <b>follower</b> matches the filters, because the separation is measured on the follower.</p>
+        <p>If no departure matches, each tab says so: change or reset the filters.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 6.1 Overview ============================== -->
+<section class="pagina">
+  <h2>6. The tabs</h2>
+  <h3 class="primero">6.1 Overview</h3>
+  <p>A summary of every analysis on one page.</p>
+  <img class="captura" src="capturas/overview_1.png" style="width: 136mm;" alt="Overview, indicators and map">
+  <ul class="marcas">
+    <li><span class="marca">1</span><b>Indicators:</b> departures by runway, pairs analysed, LoA, radar and wake infringements, NADP 1 / NADP 2, turns started in the 402-500 ft window of the SID chart, R-234 crossings and the median altitude over the threshold of each runway.</li>
+    <li><span class="marca">2</span><b>Departure trajectories:</b> every radar detection of each departure up to 6000 ft, <span class="punto p24l"></span>blue 24L and <span class="punto p06r"></span>orange 06R. Hover a point to see the callsign, aircraft type, SID, time and altitude. Zoom with the mouse wheel and drag to move.</li>
+  </ul>
+  <img class="captura" src="capturas/overview_2.png" style="width: 136mm;" alt="Overview, charts">
+  <ul class="marcas">
+    <li><span class="marca">3</span><b>Departures per hour</b> of ATOT, stacked by runway.</li>
+    <li><span class="marca">4</span><b>Infringements by separation type:</b> pairs that infringe each minimum, with "x of N" (x pairs of the N analysed). <span class="punto verde"></span>Green bars: none; <span class="punto rojo"></span>red: some.</li>
+    <li><span class="marca">5</span><b>Departures by runway</b> (share of each runway) and <span class="marca">6</span> <b>pairs that comply with each minimum:</b> one donut per minimum (radar, wake and LoA), <span class="punto verde"></span>comply, <span class="punto rojo"></span>infringe and, in grey, pairs where the wake minimum does not apply. The total is in the centre; hover a slice to see how many pairs it has.</li>
+  </ul>
+</section>
+
+<!-- ============================== 6.2 Separations ============================== -->
+<section class="pagina">
+  <h3 class="primero">6.2 Separations</h3>
+  <p>Separation between consecutive departures of both runways together, sorted by ATOT: the follower may take off from the other runway. <b>TWR zone:</b> the first detection of the follower past the end of its own runway. <b>TMA zone:</b> the later detections while the leader has data; the minimum distance is counted.</p>
+  <img class="captura" src="capturas/separations_1.png" style="width: 150mm;" alt="Separations, indicators, summary and compliance">
+  <ul class="marcas">
+    <li><span class="marca">1</span><b>Indicators:</b> pairs analysed (how many measured in TWR and how many with the leader already out of the zone, which count as compliant), LoA infringements, the closest distance between two departures and the pairs where a wake minimum applies.</li>
+    <li><span class="marca">2</span><b>Summary table:</b> infringements and operational losses (infringement with less than 1000 ft of altitude difference) of each minimum in each zone, as "x of N". <span class="punto verde"></span>Green: none; <span class="punto rojo"></span>red: some; n/a: that minimum does not apply in that zone.</li>
+    <li><span class="marca">3</span><b>Pairs that comply with each minimum:</b> one donut per minimum, as in the Overview.</li>
+  </ul>
+</section>
+
+<!-- ============================== 6.2 (cont.) ============================== -->
+<section class="pagina">
+  <img class="captura" src="capturas/separations_2.png" style="width: 140mm;" alt="Separations, histograms, time between departures and LoA">
+  <ul class="marcas">
+    <li><span class="marca">4</span><b>Distance in the TWR and TMA zones:</b> two histograms; the red dashed line is the radar minimum (3 NM). Bars to its left would be infringements.</li>
+    <li><span class="marca">5</span><b>Time between departures and TWR distance:</b> each point is a pair: <span class="punto verde"></span>green circles comply, <span class="punto rojo"></span>red crosses infringe some minimum.</li>
+    <li><span class="marca">6</span><b>LoA compliance by engine class and SID:</b> one bar per combination leader → follower engine class and same / different SID, sorted from more to fewer pairs. Two departures from different runways count as different SID. <span class="punto verde"></span>Green: compliant; <span class="punto rojo"></span>red with crosses: infringement. The text at the end is "x of N": pairs that infringe of the pairs of that combination.</li>
+  </ul>
+</section>
+
+<!-- ============================== 6.2 (cont.): estadísticas ============================== -->
+<section class="pagina">
+  <img class="captura" src="capturas/separations_3.png" style="width: 150mm;" alt="Separations, statistics of the distances by group">
+  <ul class="marcas">
+    <li><span class="marca">7</span><b>Statistics of the distances by group:</b> choose the grouping with the buttons <b>Group by</b>: wake pair (leader &rarr; follower), same or different SID, company or aircraft type of the follower, SID pair or runways. Two tables, one for the distance at the TWR detection and one for the minimum distance in TMA, with the pairs of each group, how many have that distance measured, mean, variance, standard deviation, P95, minimum, maximum and the pairs that infringe some minimum of the zone (radar, wake or LoA in TWR; radar or wake in TMA). The first row is all the pairs; then the 10 groups with more pairs and the rest together in <b>Others</b>. With fewer than 2 pairs there is no variance or deviation (-).</li>
+  </ul>
+</section>
+
+<!-- ============================== 6.2 (cont.): una pareja ============================== -->
+<section class="pagina">
+  <h3 class="primero">Seeing one pair</h3>
+  <div class="paso">
+    <div class="numero">1</div>
+    <div class="contenido"><p>Scroll down to the table <b>Pairs of consecutive departures</b> (one row per pair; the pairs that infringe are highlighted in red). To find the infringing pairs quickly, click the arrow of <b>Result</b> to sort, or type a value in the filter row (section 7).</p></div>
+  </div>
+  <div class="paso">
+    <div class="numero">2</div>
+    <div class="contenido"><p><b>Click any cell of a row.</b> The detail of that pair appears below the table:</p></div>
+  </div>
+  <img class="captura" src="capturas/pareja.png" style="width: 140mm;" alt="Detail of the selected pair">
+  <ul class="marcas">
+    <li><span class="marca">1</span>The pair chosen and, below, the runway, ATOT, aircraft type and SID of the leader and the follower.</li>
+    <li><span class="marca">2</span><b>Trajectories of the pair:</b> leader in white, follower in cyan. The orange point is the TWR detection and the light blue point the minimum distance in TMA, each joined to the position of the leader at that moment.</li>
+    <li><span class="marca">3</span><b>Distance over time</b> at each detection of the follower, with the minimums that apply to the pair (radar 3 NM, LoA and wake when they apply), each with its label. In the example the LoA minimum (5 NM, same SID) is infringed: the distance stays below the line.</li>
+  </ul>
+</section>
+
+<!-- ============================== 6.3 Turn 24L ============================== -->
+<section class="pagina">
+  <h3 class="primero">6.3 Turn 24L</h3>
+  <p>Where the 24L departures start the turn and whether they cross radial 234 of DVOR BCN.</p>
+  <img class="captura" src="capturas/turn_1.png" style="width: 150mm;" alt="Turn 24L, indicators and map">
+  <ul class="marcas">
+    <li><span class="marca">1</span><b>Indicators:</b> turns detected, how many start in the window of the SID chart (keep the runway heading up to 402 ft and start the turn below 500 ft) with the early and late ones, how many start below 500 ft, median altitude at the start, R-234 crossings and the median radial.</li>
+    <li><span class="marca">2</span><b>Start of the turn:</b> one point per departure: <span class="punto magenta"></span>magenta before 402 ft (early), <span class="punto verde"></span>green from 402 to 500 ft (in window) and <span class="punto rojo"></span>red at 500 ft or above (late). The yellow line is radial 234 from DVOR BCN to the coast: it must not be crossed. Hover a point to see its data.</li>
+  </ul>
+  <img class="captura" src="capturas/turn_2.png" style="width: 140mm;" alt="Turn 24L, histograms">
+  <ul class="marcas">
+    <li><span class="marca">3</span><b>Altitude at the start of the turn:</b> departures in steps of 50 ft. The two lines mark 402 and 500 ft: the bars between them start in the window.</li>
+    <li><span class="marca">4</span><b>Radial of DVOR BCN</b> at the start of the turn. The line marks 234: radials below it are south of R-234.</li>
+  </ul>
+</section>
+
+<!-- ============================== 6.3 (cont.) ============================== -->
+<section class="pagina">
+  <img class="captura" src="capturas/turn_3.png" style="width: 150mm;" alt="Turn 24L, window, method and altitude by SID">
+  <ul class="marcas">
+    <li><span class="marca">5</span><b>Window of the SID chart and detection method:</b> on the left, turns that start <span class="punto magenta"></span>early, <span class="punto verde"></span>in the window or <span class="punto rojo"></span>late; on the right, how the start was found (roll angle RA, true track angle TTA or heading HDG) and the departures where no turn was found.</li>
+    <li><span class="marca">6</span><b>Altitude by SID:</b> one box per SID name, without number and letter (a SID that is not one of the 16 known names keeps its full name, for example LEBL1W); the line inside the box is the median and each point a departure.</li>
+  </ul>
+  <img class="captura" src="capturas/turn_4.png" style="width: 150mm;" alt="Turn 24L, sensitivity table">
+  <ul class="marcas">
+    <li><span class="marca">7</span><b>Sensitivity to the thresholds:</b> the start of the turn is found when the roll angle reaches 3° and the track angle has changed 3° to the same side since the previous sample (16 s before), and then placed to the second with the first heading change of 2° in the samples interpolated every second. The table shows how the median altitude, the turns below 500 ft and the turns in the 402-500 ft window change with other values. Below it there is the table of departures (section 7).</li>
+  </ul>
+</section>
+
+<!-- ============================== 6.4 ============================== -->
+<section class="pagina">
+  <h3 class="primero">6.4 NADP 24L</h3>
+  <p>Noise abatement procedure of the 24L departures, from the IAS at 800 ft and at 3000 ft (the first sample, interpolated every second, at or above each altitude). <span class="punto nadp1"></span>NADP 1 (lilac) keeps the speed up to about 3000 ft; <span class="punto nadp2"></span>NADP 2 (yellow) accelerates from about 800 ft.</p>
+  <img class="captura" src="capturas/nadp_1.png" style="width: 150mm;" alt="NADP 24L, indicators and charts">
+  <ul class="marcas">
+    <li><span class="marca">1</span><b>Indicators:</b> % NADP 1 / NADP 2, the threshold used (15 kt), median IAS at 800 and 3000 ft, and the departures not classified (NA: no altitude or no IAS at 800 or 3000 ft in the data).</li>
+    <li><span class="marca">2</span><b>IAS difference</b> IAS(3000 ft) − IAS(800 ft). The dashed line is the 15 kt threshold: NADP 1 to its left, NADP 2 to its right.</li>
+    <li><span class="marca">3</span><b>IAS at 800 ft and at 3000 ft:</b> each point is a departure. On the dashed diagonal both IAS are the same; the further above it, the more it has accelerated.</li>
+  </ul>
+  <img class="captura" src="capturas/nadp_2.png" style="width: 140mm;" alt="NADP 24L by airline and type">
+  <ul class="marcas">
+    <li><span class="marca">4</span><b>NADP by airline</b> and <span class="marca">5</span> <b>by aircraft type:</b> the 10 with most departures and the rest together in <b>Others</b>. The text at the end of each bar is "x of N": departures flying NADP 1 of the total of that airline or type.</li>
+  </ul>
+</section>
+
+<!-- ============================== 6.4 (cont.) ============================== -->
+<section class="pagina">
+  <img class="captura" src="capturas/nadp_3.png" style="width: 150mm;" alt="NADP 24L, donut and by SID">
+  <ul class="marcas">
+    <li><span class="marca">6</span><b>NADP 1 and NADP 2:</b> share of the 24L departures that fly each procedure, and NA. <span class="marca">7</span> <b>NADP by SID:</b> the same as by airline, for the 10 SIDs with most departures.</li>
+  </ul>
+  <img class="captura" src="capturas/nadp_4.png" style="width: 150mm;" alt="NADP 24L sensitivity to the threshold">
+  <ul class="marcas">
+    <li><span class="marca">8</span><b>Sensitivity to the threshold:</b> why 15 kt (with NADP 1 the IAS changes at most about 10 kt, plus 5 kt because the sample taken is usually a bit above 3000 ft) and how many NADP 1 and NADP 2 there are with 10, 15 and 20 kt. It counts all the 24L departures of the period, without the filters. Below there is the table of departures.</li>
+  </ul>
+</section>
+
+<!-- ============================== 6.5 ============================== -->
+<section class="pagina">
+  <h3 class="primero">6.5 Threshold</h3>
+  <p>Altitude (QNH corrected) and IAS when the departures fly over the end of their runway (DER), the threshold of the analysis. The geographic filter is a polygon (the THR polygon) of 60 m on each side of the runway axis (the runway with its shoulders) and from 150 m before to 150 m after the DER; the trajectories are interpolated every second and, of the samples inside the polygon, the one closest to the DER line is taken.</p>
+  <img class="captura" src="capturas/threshold_1.png" style="width: 150mm;" alt="Threshold, statistics of both runways">
+  <ul class="marcas">
+    <li><span class="marca">1</span><b>Statistics of both runways:</b> departures, how many have some sample inside the polygon, median, P95, P99 and mean altitude, how many are never inside (they do not fly over the threshold: they move away from the axis before the end of the runway), with their percentage, and the mean number of 1 s samples inside the polygon per aircraft.</li>
+  </ul>
+  <img class="captura" src="capturas/threshold_2.png" style="width: 150mm;" alt="Threshold, altitude and IAS by group">
+  <ul class="marcas">
+    <li><span class="marca">2</span><b>Altitude and IAS by group:</b> choose SID, company or aircraft type with the buttons <b>Group by</b>. One row per runway and group (the 10 with more departures and the rest in <b>Others</b>) with the median, P95 and mean of the altitude and of the IAS.</li>
+  </ul>
+</section>
+
+<!-- ============================== 6.5 (cont.) ============================== -->
+<section class="pagina">
+  <img class="captura" src="capturas/threshold_3.png" style="width: 150mm;" alt="Threshold, runway selector, indicators and histograms">
+  <ul class="marcas">
+    <li><span class="marca">3</span><b>Runway selector:</b> the rest of the page shows RWY 24L or RWY 06R.</li>
+    <li><span class="marca">4</span><b>Indicators</b> of the runway chosen.</li>
+    <li><span class="marca">5</span><b>Altitude over the threshold</b> in steps of 80 ft (as in the example of the assignment) and <span class="marca">6</span> <b>IAS over the threshold</b> in steps of 5 kt, for the departures inside the polygon.</li>
+  </ul>
+  <img class="captura" src="capturas/threshold_sid.png" style="width: 150mm;" alt="Threshold, altitude by SID">
+  <ul class="marcas">
+    <li><span class="marca">7</span><b>Altitude over the threshold by SID:</b> one box per SID name, as in the Turn 24L tab.</li>
+  </ul>
+</section>
+
+<!-- ============================== 6.5 (cont.): mapa ============================== -->
+<section class="pagina">
+  <img class="captura" src="capturas/threshold_4.png" style="width: 150mm;" alt="Threshold, samples at the end of the runway">
+  <ul class="marcas">
+    <li><span class="marca">8</span><b>Samples taken at the end of the runway:</b> close-up map of the DER with the runway (white), the THR polygon and the DER line across it (blue). Each <span class="punto verde"></span>green point is the sample taken for one departure inside the polygon; a <span class="punto rojo"></span>red point is a departure that never enters it, drawn where it crosses the DER line. Hover a point to see the callsign, altitude, IAS and distance to the DER line. Below the map there is the table of departures.</li>
+  </ul>
+  <h3>Corners of the THR polygon</h3>
+  <p>The same corners are in the Methodology tab. Left and right are seen in the direction of the take-off.</p>
+  <table>
+    <tr><th>Corner</th><th>RWY 24L latitude</th><th>RWY 24L longitude</th><th>RWY 06R latitude</th><th>RWY 06R longitude</th></tr>
+    <tr><td>150 m before the DER, 60 m left</td><td>41.2823778° N</td><td>2.0762764° E</td><td>41.2921532° N</td><td>2.1013539° E</td></tr>
+    <tr><td>150 m after the DER, 60 m left</td><td>41.2812606° N</td><td>2.0730161° E</td><td>41.2932696° N</td><td>2.1046152° E</td></tr>
+    <tr><td>150 m after the DER, 60 m right</td><td>41.2822444° N</td><td>2.0724236° E</td><td>41.2922857° N</td><td>2.1052072° E</td></tr>
+    <tr><td>150 m before the DER, 60 m right</td><td>41.2833616° N</td><td>2.0756839° E</td><td>41.2911693° N</td><td>2.1019459° E</td></tr>
+  </table>
+</section>
+
+<!-- ============================== 6.6 Flight explorer ============================== -->
+<section class="pagina">
+  <h3 class="primero">6.6 Flight explorer</h3>
+  <p>All the data of one departure.</p>
+  <div class="paso">
+    <div class="numero">1</div>
+    <div class="contenido"><p>Click the list <b>Flight</b> and type part of the callsign, the time or the runway in the <b>Search</b> box <span class="marca">1</span>. The list keeps only the flights that contain that text.</p></div>
+  </div>
+  <img class="captura" src="capturas/explorer_buscar.png" style="width: 135mm;" alt="Searching a flight">
+  <div class="paso">
+    <div class="numero">2</div>
+    <div class="contenido"><p>Click the flight. Its data, map and profiles appear below (the example is VLG3YR).</p></div>
+  </div>
+  <img class="captura" src="capturas/explorer_1.png" style="width: 140mm;" alt="Flight data and trajectory">
+  <ul class="marcas">
+    <li><span class="marca">1</span><b>Flight data:</b> callsign, runway, ATOT, type, wake, engine class, SID (and whether it was deduced from the route), and the result of each analysis: threshold, NADP, start of the turn, R-234 and the pairs with infringement it belongs to.</li>
+    <li><span class="marca">2</span><b>Trajectory and key points:</b> every radar detection of the flight, with the crossing of the threshold, the start of the turn and the detections taken at 800 ft and 3000 ft, each in its colour (legend below the map).</li>
+  </ul>
+</section>
+
+<!-- ============================== 6.6 (cont.) y 6.7 ============================== -->
+<section class="pagina">
+  <img class="captura" src="capturas/explorer_2.png" style="width: 150mm;" alt="Altitude and IAS profiles">
+  <ul class="marcas">
+    <li><span class="marca">3</span><b>Altitude profile</b> (QNH corrected) and <span class="marca">4</span> <b>IAS profile</b> against time, with the same key points. The altitude profile has the 500, 800 and 3000 ft lines.</li>
+  </ul>
+
+  <h3>6.7 Methodology</h3>
+  <p>A text page that explains where the data come from and how each parameter is computed: data (with the table of the decoding of each .ast file: records, messages discarded by each filter, repeated messages removed, messages kept, first and last time and decoding time), preparation, separations (with the wake and LoA tables), start of the turn, NADP, threshold (with the corners of the THR polygon) and limitations. It does not change with the period or the filters.</p>
+  <img class="captura" src="capturas/methodology.png" style="width: 150mm;" alt="Methodology tab">
+</section>
+
+<!-- ============================== 7 ============================== -->
+<section class="pagina">
+  <h2>7. Tables</h2>
+  <p>Separations, Turn 24L, NADP 24L and Threshold end with a table with one row per departure (or per pair). They all work the same way.</p>
+  <img class="captura" src="capturas/tabla.png" style="width: 160mm;" alt="Table of pairs">
+  <ul class="marcas">
+    <li><span class="marca">1</span><b>Export:</b> saves the table as a CSV file, with all its pages. If a column filter is typed, only the rows that pass it.</li>
+    <li><span class="marca">2</span><b>Sort:</b> click the arrows next to a column title. Each click changes the order: ascending, descending, none.</li>
+    <li><span class="marca">3</span><b>Filter row:</b> type under a column to keep only the rows that contain that text, for example <span class="mono">Yes</span> under LoA or <span class="mono">VLG</span> under Leader. In number columns, an operator can be used: <span class="mono">&lt; 4</span>, <span class="mono">&gt;= 500</span>. Delete the text to remove the filter.</li>
+    <li><span class="marca">4</span><b>Rows:</b> the pairs that infringe are highlighted in red, with <b>Infringement</b> in the Result column. If a text is too long for its cell, hover it to see it whole. In Separations, clicking a row shows that pair (section 6.2).</li>
+    <li><span class="marca">5</span><b>Horizontal scroll bar:</b> if the table has more columns than fit in the screen, drag it (or use Shift + mouse wheel) to see the rest.</li>
+    <li><span class="marca">6</span><b>Pages:</b> 12 rows per page. Use the arrows to go to the first, previous, next or last page, or type the page number.</li>
+  </ul>
+</section>
+
+<!-- ============================== 8 ============================== -->
+<section class="pagina">
+  <h2>8. Result files</h2>
+  <p>Each time <b>Run analysis</b> is pressed, the executable computes everything again and writes these files in the <b>results</b> folder next to it: one folder per period, <b>results\full_day</b> and <b>results\00-04</b> to <b>results\20-24</b> (the six 4-hour slots), with the same files. They are the data the dashboard shows. All the times have milliseconds (hh:mm:ss.sss).</p>
+  <table>
+    <tr><th style="width: 52mm;">File</th><th>What it contains</th></tr>
+    <tr><td class="fichero">decoding_summary.csv</td><td>In <b>results</b>: one row per .ast file and the total, with the records, the messages discarded by each filter, the repeated messages removed, the messages kept, the first and last time and the decoding time. When the .ast files are decoded, the radar messages kept are also written in <b>results\radar_data</b> (one CSV per 4-hour file).</td></tr>
+    <tr><td class="fichero">departure_trajectories.csv</td><td>Every radar detection associated with each departure: time, position (latitude, longitude and x, y in NM), QNH-corrected altitude, IAS, heading, roll angle, ground speed and vertical rate, with the flight plan data (runway, SID and how it was obtained, wake, engine class, type).</td></tr>
+    <tr><td class="fichero">separations.csv</td><td>One row per pair of consecutive departures (runway of the leader and of the follower): TWR distance, TMA minimum distance, altitude differences, time between departures, the radar, wake and LoA minimums and whether each one is infringed.</td></tr>
+    <tr><td class="fichero">separation_samples.csv</td><td>The distance and altitude difference of each pair at each detection of the follower (TWR and TMA). It is the data of the "Distance over time" chart.</td></tr>
+    <tr><td class="fichero">turn_24L.csv</td><td>Start of the turn of each 24L departure: time, position, altitude, method (roll angle, track angle or heading), radial of DVOR BCN and whether it crosses R-234.</td></tr>
+    <tr><td class="fichero">turn_24L.kml</td><td>The starts of the turn for Google Earth (one marker per departure, with its callsign), DVOR BCN and radial 234 up to the coast.</td></tr>
+    <tr><td class="fichero">turn_sensitivity.csv</td><td>The sensitivity table of the start of the turn to the thresholds.</td></tr>
+    <tr><td class="fichero">nadp_sensitivity.csv</td><td>How many 24L departures would be NADP 1, NADP 2 and NA with a threshold of 10, 15 and 20 kt.</td></tr>
+    <tr><td class="fichero">nadp_24L.csv</td><td>IAS at 800 ft and at 3000 ft of each 24L departure (with the time and altitude taken), their difference and NADP 1, NADP 2 or NA.</td></tr>
+    <tr><td class="fichero">departures_without_radar.csv</td><td>The flight plans of the period with no radar detection at all (callsign, ATOT, runway), which cannot be analysed. With the data of the test day it is empty.</td></tr>
+    <tr><td class="fichero">thr_altitude_speed.csv</td><td>Altitude and IAS over the threshold of each departure (24L and 06R): the 1 s sample inside the THR polygon closest to the DER line, its time, position and distance to that line, how many samples are inside and whether it passes over the threshold (PASSES_THR).</td></tr>
+  </table>
+  <div class="nota">
+    <p><b>Opening the CSV files.</b> They use <b>;</b> as separator and the decimal comma, so Excel with a Spanish locale opens them correctly with a double click. The column names are in English.</p>
+  </div>
+</section>
+
+<!-- ============================== 8 (cont.) y 9 ============================== -->
+<section class="pagina">
+  <h3 class="primero">Opening the KML in Google Earth</h3>
+  <div class="paso">
+    <div class="numero">1</div>
+    <div class="contenido"><p>Open Google Earth Pro (desktop) and choose <b>File &gt; Open</b>; or, in Google Earth on the web, <b>Projects &gt; New project &gt; Import KML file from computer</b>.</p></div>
+  </div>
+  <div class="paso">
+    <div class="numero">2</div>
+    <div class="contenido"><p>Choose <b>results\full_day\turn_24L.kml</b>. The markers appear around LEBL: click one to see its ATOT, the time and altitude of the start of the turn and the method used.</p></div>
+  </div>
+
+  <h2 class="siguiente">9. Troubleshooting</h2>
+  <table>
+    <tr><th style="width: 58mm;">Problem</th><th>What to do</th></tr>
+    <tr>
+      <td>When opening the .exe, "Windows protected your PC" appears.</td>
+      <td>It is the SmartScreen warning, because the executable is not signed. Click <b>"More info"</b> and then <b>"Run anyway"</b>.</td>
+    </tr>
+    <tr>
+      <td>Nothing appears for a few seconds after the double-click.</td>
+      <td>It is normal: the executable unpacks itself before the window opens. Do not open it twice.</td>
+    </tr>
+    <tr>
+      <td>The window says <b>No folder selected</b> or that there are no .ast files in the folder.</td>
+      <td>Click <b>Choose folder...</b> and choose the folder with the .ast files, or press <b>Run analysis</b> to use the radar data carried by the program (the same data, already decoded).</td>
+    </tr>
+    <tr>
+      <td>The window shows an error in red.</td>
+      <td>The details are in the console window behind it. Check that the folder has the .ast files of the test day (or choose another one) and press <b>Run analysis</b> again.</td>
+    </tr>
+    <tr>
+      <td>The browser does not open after clicking Open dashboard.</td>
+      <td>Leave the program window open and type <b class="mono">http://127.0.0.1:8050</b> in the address bar of any browser.</td>
+    </tr>
+    <tr>
+      <td>The page does not load, shows strange data, or the console shows an error saying that the address or port is already in use.</td>
+      <td>Port 8050 is already in use, usually by another LEBLDeparturesAnalysis window that is still open (or by another program). Close all its windows and open the .exe again. Open only one at a time.</td>
+    </tr>
+    <tr>
+      <td>The maps have no streets or coast (plain background) and a notice says there is no internet.</td>
+      <td>The map backgrounds are downloaded from the internet. Everything else works the same. Connect to the internet and open the .exe again.</td>
+    </tr>
+    <tr>
+      <td>A tab says that no departure matches the filters.</td>
+      <td>Click <b>Reset filters</b>, or widen the ATOT time range.</td>
+    </tr>
+    <tr>
+      <td>The header says that some departures have no radar data.</td>
+      <td>Those flight plans have no radar detection at all, so they cannot be analysed and are not shown. They are listed in <b>departures_without_radar.csv</b> of the period (section 8).</td>
+    </tr>
+    <tr>
+      <td>Excel shows each row of a CSV in a single column.</td>
+      <td>Excel is not using <b>;</b> as separator (it happens with an English locale). Use <b>Data &gt; From Text/CSV</b>, choose the file and set the delimiter to <b>Semicolon</b>; numbers use the decimal comma.</td>
+    </tr>
+    <tr>
+      <td>The page stopped responding after closing the program window.</td>
+      <td>The program window serves the dashboard: closing it (or the console window) stops it. Open the .exe again.</td>
+    </tr>
+  </table>
+</section>
+
+</body>
+</html>

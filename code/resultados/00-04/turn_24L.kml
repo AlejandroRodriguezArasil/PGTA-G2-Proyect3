@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Start of turn, RWY 24L departures</name>
+    <Placemark>
+      <name>DVOR BCN</name>
+      <description>DVOR-DME BCN</description>
+      <Point><coordinates>2.10780556,41.30711111,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>R-234 BCN</name>
+      <description>Radial 234 of DVOR BCN up to the coast point</description>
+      <LineString><coordinates>2.10780556,41.30711111,0 2.03333333,41.26816667,0</coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>AEE713</name>
+      <description>ATOT 00:21:19, turn 00:21:35.969, method RA, altitude 855 ft</description>
+      <Point><coordinates>2.06662610,41.27951679,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>MAC644</name>
+      <description>ATOT 00:32:46, turn 00:32:56.992, method RA, altitude 502 ft</description>
+      <Point><coordinates>2.07099017,41.28104598,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>BCS213P</name>
+      <description>ATOT 03:27:17, turn 03:27:24.625, method RA, altitude 779 ft</description>
+      <Point><coordinates>2.07087432,41.28083412,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>BCS3WP</name>
+      <description>ATOT 03:48:56, turn 03:49:07.852, method RA, altitude 841 ft</description>
+      <Point><coordinates>2.07163577,41.28083799,0</coordinates></Point>
+    </Placemark>
+  </Document>
+</kml>

@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LEBL Departures Analysis - Project 3 · Report</title>
+<!--
+  Fuente de la memoria del proyecto. Se convierte a PDF con crear_memoria.bat (Microsoft Edge en modo headless),
+  como el manual de uso. Mismo estilo que el manual: documento claro, capturas del dashboard en figuras/.
+  Todas las cifras y tablas salen de los CSV de resultados (code/resultados/full_day y 04-08).
+-->
+<style>
+  :root {
+    --fondo: #F2F4F7;
+    --tarjeta: #FFFFFF;
+    --borde: #DCE1E8;
+    --texto: #1B2430;
+    --texto-secundario: #5F6B7A;
+    --cabecera: #14243A;
+    --cabecera-suave: #A9B6C8;
+    --principal: #1F5FAD;
+    --aviso-fondo: #E8F1FC;
+    --aviso-texto: #1F4E8C;
+    --tabla-cabecera: #E7ECF2;
+    --tabla-alterna: #F7F9FB;
+  }
+
+  @page {
+    size: A4;
+    margin: 16mm 16mm 18mm 16mm;
+    @bottom-center {
+      content: "LEBL Departures Analysis · Report · " counter(page);
+      font-family: "Segoe UI", sans-serif;
+      font-size: 8pt;
+      color: #5F6B7A;
+    }
+  }
+  @page :first {
+    @bottom-center { content: none; }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    color: var(--texto);
+    background: var(--tarjeta);
+  }
+  /* El texto corre seguido: solo empiezan página nueva la portada, el índice y los capítulos con la clase
+     "nueva" (5 y 6). Los títulos no se quedan solos al pie de una página. */
+  .pagina { break-after: auto; }
+  .portada, .salto { break-after: page; }
+  h2.nueva { break-before: page; }
+  h2, h3, h4 { break-after: avoid; }
+
+  h2 {
+    font-size: 16pt;
+    margin: 6mm 0 3mm 0;
+    padding: 2.5mm 4mm;
+    color: #FFFFFF;
+    background: var(--cabecera);
+    border-radius: 2mm;
+  }
+  h3 { font-size: 12pt; margin: 4mm 0 2mm 0; color: var(--principal); }
+  h3.primero { margin-top: 0; }
+  h4 { font-size: 10.5pt; margin: 3mm 0 1.5mm 0; color: var(--texto); }
+  p { margin: 0 0 2.5mm 0; text-align: justify; }
+  ul { margin: 0 0 2.5mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1mm; }
+  b { font-weight: 600; }
+  code, .mono { font-family: Consolas, monospace; font-size: 9.2pt; }
+
+  figure { margin: 2mm 0 3mm 0; break-inside: avoid; text-align: center; }
+  figure img { display: block; margin: 0 auto; max-width: 100%; border: 1px solid var(--borde); border-radius: 1.5mm; }
+  figcaption { font-size: 9pt; color: var(--texto-secundario); margin-top: 1.5mm; }
+
+  .nota {
+    background: var(--aviso-fondo);
+    color: var(--aviso-texto);
+    border-left: 1.2mm solid var(--principal);
+    border-radius: 1.5mm;
+    padding: 2.5mm 4mm;
+    margin: 3mm 0;
+    break-inside: avoid;
+  }
+  .nota p:last-child { margin-bottom: 0; }
+
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm 0; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid var(--borde); padding: 1.5mm 2.3mm; text-align: left; vertical-align: top; }
+  th { background: var(--tabla-cabecera); font-weight: 600; }
+  tr:nth-child(even) td { background: var(--tabla-alterna); }
+  table.compacta { font-size: 8.2pt; break-inside: auto; }
+  table.compacta th, table.compacta td { padding: 0.9mm 1.6mm; }
+  table.entera { break-inside: avoid; }
+  /* Anexo A: una línea por pareja, para que las 50 filas ocupen menos */
+  table.lista { font-size: 7.4pt; line-height: 1.2; margin-bottom: 1mm; }
+  table.lista th, table.lista td { padding: 0.45mm 1.4mm; }
+  table.lista td { white-space: nowrap; }
+  table.decisiones { font-size: 9pt; break-inside: auto; }
+  table.partible { break-inside: auto; }
+  table.partible tr { break-inside: avoid; }
+  table.decisiones tr { break-inside: avoid; }
+  table.decisiones td:first-child { width: 36mm; font-weight: 600; }
+  .leyenda-tabla { font-size: 9pt; color: var(--texto-secundario); margin-top: -1.5mm; break-before: avoid; }
+
+  /* Esquema del flujo de datos */
+  .flujo { display: flex; align-items: stretch; gap: 2mm; margin: 3mm 0; break-inside: avoid; }
+  .flujo .caja {
+    flex: 1;
+    border: 1px solid var(--principal);
+    border-radius: 2mm;
+    padding: 2mm;
+    font-size: 8.8pt;
+    text-align: center;
+    background: var(--aviso-fondo);
+    color: var(--texto);
+  }
+  .flujo .caja b { display: block; color: var(--principal); margin-bottom: 0.8mm; }
+  .flujo .flecha { align-self: center; color: var(--principal); font-weight: 700; font-size: 13pt; }
+
+  /* Indice */
+  .indice { list-style: none; padding: 0; margin: 4mm 0 0 0; }
+  .indice li { display: flex; align-items: baseline; margin: 0 0 2.2mm 0; font-size: 11pt; }
+  .indice li.sub { padding-left: 7mm; font-size: 10pt; margin-bottom: 1.4mm; color: var(--texto-secundario); }
+  .indice .puntos { flex: 1; border-bottom: 1px dotted var(--texto-secundario); margin: 0 2mm; transform: translateY(-1mm); }
+
+  /* Portada */
+  .portada { height: 262mm; display: flex; flex-direction: column; }
+  .portada .banda { background: var(--cabecera); color: #FFFFFF; border-radius: 3mm; padding: 16mm 14mm 14mm 14mm; }
+  .portada .banda .tipo { color: var(--cabecera-suave); font-size: 11pt; letter-spacing: 0.5mm; margin: 0 0 4mm 0; }
+  .portada h1 { font-size: 28pt; margin: 0; line-height: 1.15; }
+  .portada .banda .subtitulo { font-size: 18pt; color: var(--cabecera-suave); margin: 2mm 0 0 0; }
+  .portada .captura-portada { margin: 12mm auto 0 auto; width: 160mm; }
+  .portada .captura-portada img { width: 100%; border: 1px solid var(--borde); border-radius: 1.5mm; box-shadow: 0 1mm 4mm rgba(20, 36, 58, 0.25); }
+  .portada .datos { margin-top: auto; border-top: 1px solid var(--borde); padding-top: 5mm; font-size: 11pt; color: var(--texto-secundario); }
+  .portada .datos p { margin: 0 0 1mm 0; text-align: left; }
+  .portada .datos .grande { font-size: 13pt; color: var(--texto); font-weight: 600; }
+</style>
+<body>
+
+<!-- ============================== Portada ============================== -->
+<section class="pagina portada">
+  <div class="banda">
+    <p class="tipo">RNAV1 DEPARTURES · RWY 24L · RWY 06R</p>
+    <h1>LEBL Departures Analysis - Project 3</h1>
+    <p class="subtitulo">Report</p>
+  </div>
+  <div class="captura-portada">
+    <img src="figuras/overview.png" alt="The dashboard, Overview tab">
+  </div>
+  <div class="datos">
+    <p class="grande">PGTA · Group 02</p>
+    <p>Authors: Alejandro Rodríguez Arasil, Pau Ramírez Hermoso</p>
+    <p>December 2026</p>
+  </div>
+</section>
+
+<!-- ============================== Índice ============================== -->
+<section class="pagina salto">
+  <h2 style="margin-top: 0;">Contents</h2>
+  <ul class="indice">
+    <li>1. Introduction<span class="puntos"></span>3</li>
+    <li>2. Data and tools<span class="puntos"></span>3</li>
+    <li>3. Methodology<span class="puntos"></span>5</li>
+    <li class="sub">3.1 Processing steps<span class="puntos"></span>5</li>
+    <li class="sub">3.2 Preparation of the data<span class="puntos"></span>6</li>
+    <li class="sub">3.3 Separations between consecutive departures<span class="puntos"></span>7</li>
+    <li class="sub">3.4 Start of the turn and radial 234<span class="puntos"></span>8</li>
+    <li class="sub">3.5 Noise abatement departure procedure (NADP)<span class="puntos"></span>9</li>
+    <li class="sub">3.6 Altitude and IAS over the threshold<span class="puntos"></span>9</li>
+    <li>4. Design decisions<span class="puntos"></span>10</li>
+    <li>5. Results full day<span class="puntos"></span>13</li>
+    <li>6. Results 04:00-08:00<span class="puntos"></span>22</li>
+    <li>7. Comparison of both periods<span class="puntos"></span>28</li>
+    <li>8. Limitations and data anomalies<span class="puntos"></span>29</li>
+    <li>9. Software<span class="puntos"></span>30</li>
+    <li>10. Conclusions<span class="puntos"></span>33</li>
+    <li class="sub">10.1 Overall and personal assessment<span class="puntos"></span>33</li>
+    <li>11. Evaluation criteria and where they are covered<span class="puntos"></span>34</li>
+    <li>Annex A. Pairs with some infringement, full day<span class="puntos"></span>35</li>
+    <li>Annex B. Result files and their columns<span class="puntos"></span>36</li>
+  </ul>
+</section>
+
+<!-- ============================== 1 ============================== -->
+<section class="pagina">
+  <h2 style="margin-top: 0;">1. Introduction</h2>
+  <p>Barcelona-El Prat (LEBL) publishes RNAV1 standard instrument departures (SIDs) for its runways. This project analyses how the departures of the test day really fly them on runways <b>24L</b> and <b>06R</b>, using the detections of the Barcelona radar and the flight plans of the day. The other runways (24R, 06L) are not analysed.</p>
+  <p>Five parameters are computed for every departure, or pair of consecutive departures:</p>
+  <ul>
+    <li><b>Separation between consecutive departures</b> of the two runways, sorted by ATOT: radar minimum (3 NM), wake turbulence minimum and the minimum of the Letter of Agreement (LoA) between TWR and TMA, in the TWR zone and in the TMA zone, and the operational losses of separation.</li>
+    <li><b>Position and altitude of the start of the turn</b> of the 24L departures, which the SID chart asks to start between 402 ft (runway heading up to there) and 500 ft, and whether they cross <b>radial 234 of DVOR BCN</b>, which must not be crossed.</li>
+    <li><b>Noise abatement departure procedure (NADP)</b> flown by each 24L departure: NADP 1 or NADP 2, from the IAS at 800 ft and at 3000 ft.</li>
+    <li><b>Altitude</b> (QNH corrected) when flying over the threshold of the analysis, for 24L and 06R.</li>
+    <li><b>IAS</b> at that same point.</li>
+  </ul>
+  <p>Every parameter is computed by period, chosen by the actual take-off time (ATOT) of the flight plan: the <b>full day</b>, the main period, and the six 4-hour slots of the radar files (00:00-04:00 to 20:00-24:00). This report gives the detailed results of the full day and of <b>04:00-08:00</b>, the two periods the assignment asks for; the dashboard lets you see the other slots too. The results are written as CSV files (one per parameter and period) and shown in an interactive dashboard. A single executable computes everything and opens the dashboard.</p>
+  <p>This report explains the data used (section 2), the processing steps and how each parameter is computed (section 3) and the criteria we had to decide because the assignment does not fix them (section 4). Sections 5 and 6 give the results of the full day and of 04:00-08:00, section 7 compares them, section 8 lists the limitations and the data anomalies found, section 9 describes the software and section 11 lists where each criterion of the evaluation template is covered. All the figures are screenshots of our dashboard and all the numbers come from the result CSV files.</p>
+
+  <h2>2. Data and tools</h2>
+  <h3>2.1 Radar data</h3>
+  <p>The radar data are six ASTERIX files of the Barcelona radar given by the course, one per 4 hours: <code>P3_00h_04h.ast</code> to <code>P3_20h_00h.ast</code> (155.8 MB, 2,752,869 CAT048 records). <b>The program decodes them itself</b>, with the modules of <b>our ASTERIX decoder of Project 2</b> copied into <code>code/decodificador</code> without changing their logic, and the filters the assignment asks for this project: geographic window (40.9° N to 41.7° N, 1.5° E to 2.6° E), CAT048 only, no aircraft on the ground (I048/230 STAT 1 or 3), only messages with flight level, and altitude up to 6000 ft (QNH corrected, or FL × 100 when there is no correction). The module <code>funciones/asterix.py</code> does this step; the executable asks for the folder of the .ast files and, if there are none, uses the radar CSV files it carries inside (decoded in the same way).</p>
+  <p><b>All the times are UTC</b>: the radar time is I048/140 (Time of Day, seconds since midnight UTC) and the flight plans use the same scale, so they can be compared directly. The test day is a UTC day: from 02:00 to 02:00 of the next day in Barcelona local time (summer time, UTC+2).</p>
+  <p>The QNH correction of the decoder keeps the last non-standard barometric pressure (BP) sent by each aircraft. If each file were decoded on its own, that state would be lost at 04:00, 08:00..., and the aircraft that cross those times would be left without corrected altitude. So the six files are decoded <b>in time order as one continuous stream</b>, with a single QNH state. Each file ends about one minute after its last hour, so consecutive files repeat some messages: the exact duplicates (598 after the filters) are removed. The last file ends with 93 records of the next day (00:00:01 to 00:00:59 UTC): they are kept with 24 h added to their time (24:00:01 to 24:00:59), and none of them belongs to a departure of the list. To use the minimum memory, the files are read one by one and block by block, and each message that passes the filters is written at once in the CSV of its 4-hour slot: on our computer the decoding of the whole day takes <b>about 1 minute</b> and the program uses about <b>60 MB</b> of memory at most. The file <code>decoding_summary.csv</code> counts, file by file, the records discarded at each step:</p>
+<table class="compacta entera"><thead><tr><th>File</th><th>Size (MB)</th><th>CAT048 records</th><th>No position</th><th>Outside the area</th><th>Next day (24:00)</th><th>On the ground</th><th>No FL</th><th>Above 6000 ft</th><th>Duplicates</th><th>Kept</th><th>Time (s)</th></tr></thead><tr><td><code>P3_00h_04h.ast</code></td><td>3.6</td><td>74,698</td><td>5,419</td><td>49,921</td><td>0</td><td>10,914</td><td>4,053</td><td>2,171</td><td>0</td><td>2,220</td><td>1.5</td></tr><tr><td><code>P3_04h_08h.ast</code></td><td>28.7</td><td>503,698</td><td>6,025</td><td>402,151</td><td>0</td><td>41,358</td><td>4,934</td><td>28,278</td><td>24</td><td>20,928</td><td>11.5</td></tr><tr><td><code>P3_08h_12h.ast</code></td><td>39.5</td><td>702,493</td><td>9,173</td><td>558,523</td><td>0</td><td>49,374</td><td>7,785</td><td>34,417</td><td>240</td><td>42,981</td><td>16.0</td></tr><tr><td><code>P3_12h_16h.ast</code></td><td>35.7</td><td>627,740</td><td>6,566</td><td>499,125</td><td>0</td><td>48,204</td><td>4,752</td><td>31,640</td><td>181</td><td>37,272</td><td>13.3</td></tr><tr><td><code>P3_16h_20h.ast</code></td><td>30.8</td><td>534,325</td><td>3,937</td><td>433,400</td><td>0</td><td>41,239</td><td>2,505</td><td>28,552</td><td>98</td><td>24,594</td><td>10.9</td></tr><tr><td><code>P3_20h_00h.ast</code></td><td>17.5</td><td>309,915</td><td>5,571</td><td>244,512</td><td>93</td><td>27,382</td><td>3,591</td><td>16,727</td><td>55</td><td>12,077</td><td>6.1</td></tr><tr><td><b>Total</b></td><td><b>155.8</b></td><td><b>2,752,869</b></td><td><b>36,691</b></td><td><b>2,187,632</b></td><td><b>93</b></td><td><b>218,471</b></td><td><b>27,620</b></td><td><b>141,785</b></td><td><b>598</b></td><td><b>140,072</b></td><td><b>59.3</b></td></tr></table>
+  <p class="leyenda-tabla">Table 1. Decoding of the six ASTERIX files (<code>decoding_summary.csv</code>). No position: records without I048/040; Next day: records after midnight, kept with their time moved to 24:00:xx (not discarded); Kept: messages that pass every filter, after removing the duplicates. 0 blocks lost their synchronisation.</p>
+  <p>The messages kept are split by time into one CSV per 4-hour slot (the format of the CSV of Project 2):</p>
+  <table class=""><thead><tr><th>File</th><th>Messages</th><th>First time</th><th>Last time</th></tr></thead><tr><td><code>radar_00-04.csv</code></td><td>2,196</td><td>00:06:02</td><td>03:59:59</td></tr><tr><td><code>radar_04-08.csv</code></td><td>20,703</td><td>04:00:00</td><td>07:59:59</td></tr><tr><td><code>radar_08-12.csv</code></td><td>43,043</td><td>08:00:00</td><td>11:59:59</td></tr><tr><td><code>radar_12-16.csv</code></td><td>37,360</td><td>12:00:00</td><td>15:59:59</td></tr><tr><td><code>radar_16-20.csv</code></td><td>24,637</td><td>16:00:00</td><td>19:59:58</td></tr><tr><td><code>radar_20-24.csv</code></td><td>12,133</td><td>20:00:00</td><td>24:00:59</td></tr><tr><td><b>Total</b></td><td><b>140,072</b></td><td></td><td></td></tr></table>
+
+  <p class="leyenda-tabla">Table 2. Radar messages after the filters, by time slot.</p>
+</section>
+
+<!-- ============================== 2 (cont.) ============================== -->
+<section class="pagina">
+  <h3>2.2 Flight plans and tables of the course</h3>
+  <ul>
+    <li><b>Flight plans</b> (<code>P3_DEP_LEBL.xlsx</code>): the 539 departures of LEBL of the test day; 524 of them by 24L (497) or 06R (27). For each one: callsign, origin and destination, ATOT, route (RutaSACTA), aircraft type, ICAO wake category, SID and departure runway. In 295 plans the SID is empty and is deduced from the route (section 3.2): all of them get a SID, none is left without one.</li>
+    <li><b>Aircraft classification</b> (<code>Tabla_Clasificacion_aeronaves.xlsx</code>): engine class of each type (HP, NR, NR+, NR-, LP). A type that is not in the table is R (jet), as the assignment says. It is used for the LoA minimums.</li>
+    <li><b>Same-SID tables</b> (<code>Tabla_misma_SID_24L.xlsx</code> and <code>Tabla_misma_SID_06R.xlsx</code>): groups of SIDs that are considered the same SID for the LoA.</li>
+  </ul>
+  <h3>2.3 Tools</h3>
+  <ul>
+    <li><b>Python 3.14</b> with <b>pandas</b> 3.1.1 (tables and statistics) and <b>openpyxl</b> 3.1.5 (reading the Excel files).</li>
+    <li><b>Dash</b> 4.5.0 and <b>Plotly</b> 7.1.0 for the interactive dashboard; the maps use the CARTO tiles of OpenStreetMap.</li>
+    <li><b>PyInstaller</b> 6.22.3 to build a single executable that works without Python.</li>
+    <li><b>Our Project 2 decoder</b> (its modules, inside the program) for the ASTERIX files, <b>tkinter</b> (standard library) for the window of the executable, and <b>Microsoft Edge</b> (headless) to print the user manual and this report to PDF.</li>
+  </ul>
+  <h3>2.4 Data flow</h3>
+  <div class="flujo">
+    <div class="caja"><b>ASTERIX files</b>6 radar files of 4 h (.ast)</div>
+    <div class="flecha">&rarr;</div>
+    <div class="caja"><b>asterix.py</b>Project 2 decoder, continuous stream, P3 filters</div>
+    <div class="flecha">&rarr;</div>
+    <div class="caja"><b>Radar CSV</b>6 time slots, 140,072 messages</div>
+    <div class="flecha">&rarr;</div>
+    <div class="caja"><b>main.py</b>preparation, 1 s interpolation and the four analyses, with flight plans and tables (.xlsx)</div>
+    <div class="flecha">&rarr;</div>
+    <div class="caja"><b>Results</b>CSV and KML per period</div>
+    <div class="flecha">&rarr;</div>
+    <div class="caja"><b>Dashboard</b>Dash and Plotly, in the browser</div>
+  </div>
+  <p><code>main.py</code> decodes the .ast files (if it is given their folder), reads the radar CSV files and the Excel files, prepares the data and computes each period; the dashboard only reads the result files and does not compute anything. The executable does all the steps from a small window: decoding, computing the results and opening the dashboard.</p>
+
+  <h2>3. Methodology</h2>
+  <h3>3.1 Processing steps</h3>
+  <p>The assignment gives the steps a) to m) for the computation of the distances, and then the steps of the start of the turn, the NADP and the threshold, which start again from steps a) to f). The table says how and in which module of <code>code/</code> each step is done; the next sections give the details.</p>
+  <table class="decisiones">
+    <thead><tr><th>Step</th><th>How it is done</th><th style="width: 34mm;">Module</th></tr></thead>
+    <tr><td>a) Software for the computations</td><td>Python 3.14 with pandas; the ASTERIX files are decoded with the modules of our Project 2 decoder (Python), copied into the project.</td><td><code>decodificador/</code></td></tr>
+    <tr><td>b) Other tools or the decoded CSV of the course</td><td>Not used: every radar message comes from our own decoding of the .ast files.</td><td>&mdash;</td></tr>
+    <tr><td>c) Load the ASTERIX data and apply the filters</td><td>The six files of the day (24 h, not only 4 h) as one continuous stream: CAT048, geographic window, records of the next day kept at 24:00:xx, no aircraft on the ground, only with FL, altitude up to 6000 ft, duplicates removed (section 2.1).</td><td><code>funciones/asterix.py</code></td></tr>
+    <tr><td>d) Load the flight plans and find the empty SIDs</td><td>The plans of 24L and 06R; the empty SID is deduced from a SID name of the route, from its BLxxx points or, as a last resort, the most frequent SID of its last BLxxx point: none is left empty (section 3.2).</td><td><code>carga.py</code>, <code>planes.py</code></td></tr>
+    <tr><td>e) Keep only the departures of LEBL</td><td>Missing callsigns completed with the TA or, without TA, with the Mode 3/A and the radar track number; each plan takes the detections with its callsign from ATOT − 2 min to ATOT + 30 min. The rest are left out.</td><td><code>radar.py</code></td></tr>
+    <tr><td>f) Stereographic projection</td><td>x, y (NM) of every detection with GeoUtils from lat, lon, h, centred at the tangency point of the TMA; corrected altitude estimated with the QNH of the other aircraft when a departure never sent one.</td><td><code>radar.py</code>, <code>decodificador/geo.py</code>, <code>altitud.py</code></td></tr>
+    <tr><td>g) Distance between consecutive departures</td><td>Pairs of the two runways by ATOT; the position of the leader is interpolated at each detection of the follower (one sample every 4 s), kept in <code>separation_samples.csv</code> with its zone (TWR or TMA).</td><td><code>separaciones.py</code></td></tr>
+    <tr><td>h) Radar infringement and operational loss</td><td>Less than 3 NM in the TWR detection or in the minimum of the TMA zone; operational loss if, at that same time, the altitude difference is below 1000 ft.</td><td><code>separaciones.py</code></td></tr>
+    <tr><td>i) Load the classification and same-SID tables</td><td>Engine class of each type (R if it is not in the table) and same-SID group of each SID in the table of its runway.</td><td><code>carga.py</code>, <code>planes.py</code></td></tr>
+    <tr><td>j) Wake infringement</td><td>Table of the assignment with the ICAO categories: distance and time in TWR, distance in TMA; combinations outside the table do not apply.</td><td><code>separaciones.py</code></td></tr>
+    <tr><td>k) Wake operational loss</td><td>Wake infringement (distance or time) with less than 1000 ft of altitude difference.</td><td><code>separaciones.py</code></td></tr>
+    <tr><td>l) Conditions of the LoA</td><td>Table of the LoA by engine class of leader and follower and same or different SID (different runways: different SID).</td><td><code>separaciones.py</code></td></tr>
+    <tr><td>m) LoA infringement</td><td>Distance at the TWR detection below the minimum of the LoA, TWR zone only.</td><td><code>separaciones.py</code></td></tr>
+    <tr><td>Start of the turn (24L)</td><td>Steps a) to f), then roll angle, true track angle or heading, refined to the second with the 1 s samples; radial of DVOR BCN, crossing of R-234 and KML file (section 3.4).</td><td><code>viraje.py</code>, <code>interpolacion.py</code></td></tr>
+    <tr><td>NADP (24L)</td><td>Steps a) to f), then the IAS of the first 1 s sample at or above 800 ft and 3000 ft, their difference and the 15 kt threshold (section 3.5).</td><td><code>nadp.py</code>, <code>interpolacion.py</code></td></tr>
+    <tr><td>Threshold (24L and 06R)</td><td>Steps a) to f), then a geographic polygon around the DER applied to the 1 s samples: altitude and IAS of the sample inside closest to the DER line (section 3.6).</td><td><code>umbral.py</code>, <code>interpolacion.py</code></td></tr>
+    <tr><td>Statistics and dashboard</td><td>Result CSV files per period (times with milliseconds) and the dashboard, with the statistics (mean, variance, standard deviation, P95, minimum, maximum) grouped by wake, SID, airline, aircraft type and runway.</td><td><code>main.py</code>, <code>dashboard/</code></td></tr>
+  </table>
+  <p class="leyenda-tabla">Table 3. Processing steps of the assignment and where they are done (modules in <code>funciones/</code> unless another folder is given).</p>
+
+  <h3>3.2 Preparation of the data</h3>
+  <ul>
+    <li><b>Missing callsign.</b> Some radar messages have no callsign (I048/240). It is taken from the next detection with the same Mode S address (TA) or, if there is none, from the previous one: 22 detections of the day. In a departure the next detection belongs to the same flight, while the same aircraft can fly several flights a day. Detections without callsign and without TA take the callsign of the closest detection with the same Mode 3/A code <b>and the same radar track number</b> (I048/161), if it is not more than 5 minutes away. The code alone is not enough: it is reused during the day, and code 1000 (the Mode S conspicuity code) is sent by many aircraft at the same time (VLG1510, section 8.2). With the data of the test day no detection meets both conditions.</li>
+    <li><b>Detections of each flight plan.</b> Same callsign and time between ATOT − 2 min and ATOT + 30 min. The ATOT is the time the flight plan is activated, and the first radar detection arrives 13 to 27 s before it, so the 2 minutes before are needed.</li>
+    <li><b>Missing SID.</b> The last point of the route that is a SID name (OLOXO, NATPI, MOPAS, GRAUS, LOBAR, MAMUK, REBUL, VIBOK, DUQQI, DUNES, LARPA, LOTOS, SENIA, DALIN, AGENA, DIPES). It is completed with its number and letter: on 06R with the list of SIDs of the RWY 06R chart of the assignment (DIPES &rarr; DIPES1R); on 24L, whose chart in the assignment is an old version, with the most usual SID of that name in the other plans of the day on 24L (DIPES &rarr; DIPES1C). This gives the SID of 289 plans, and 287 of them are completed (DUQQI and MOPAS on 24L keep only the name). If the route has no SID name, its <b>BLxxx points</b> are used: the plans that do have a SID say which SID passes over each BLxxx point of each runway, and the last BLxxx point of the route that belongs to only one SID gives it (3 plans; with the plans that have a SID this rule is right in 128 of 128). If none of its BLxxx points belongs to only one SID, it takes the most frequent SID of the last known BLxxx point on that runway (3 plans). <b>No departure is left without SID.</b> The column <code>SID_METHOD</code> of the results says where each SID comes from (plan 229, route name 289, BL waypoint 3, most frequent 3).</li>
+    <li><b>Altitude.</b> Always the QNH-corrected altitude of the decoder (below 6000 ft). Some departures have no corrected altitude at all, because they never sent a non-standard BP. The QNH is an airport value, so for them it is the median of the non-standard BP sent by the other aircraft in the 10 minutes before the ATOT or, if there is none, the last one sent before the ATOT if it is not more than 60 minutes old. The same formula as in Project 2 is applied, FL × 100 + (QNH − 1013.25) × 30 ft, and these altitudes are marked as estimated (9 departures in 04:00-08:00, 12 in the full day).</li>
+    <li><b>Position.</b> Every detection is projected with the conformal stereographic projection of GeoUtils (TransLib), centred at 41° 06' 56.560" N, 001° 41' 33.010" E. All the distances are 2D, in NM, in that plane. The module <code>geo.py</code> of the decoder was checked line by line against <code>GeoUtils.cs</code>: it gives the same results (DER 24L at x = 17.27287 NM, y = 10.02832 NM). The radius of the conformal sphere it computes at the tangency point is 6,363,048.407 m, while the table of the assignment gives 6,368,942.808 m; the code follows <code>GeoUtils.cs</code>, so it was kept, and with either radius the position of the DER 24L is the same to 5 decimals of NM.</li>
+    <li><b>Interpolation to 1 s.</b> The radar gives one detection every 4 s (one turn of the antenna). For the threshold, the NADP and the start of the turn, <code>interpolacion.py</code> creates one sample every second between two consecutive detections of a departure: the position is linear between them, the altitude is the one of the previous detection plus IVV × elapsed time (as in the example of the assignment), the heading, IAS and IVV stay as in the previous detection, and the roll angle and true track angle (every 16 s) are only in the real detections.</li>
+    <li><b>Times.</b> All the times of the result files are written as hh:mm:ss.mmm, with the milliseconds of the radar time (I048/140).</li>
+  </ul>
+</section>
+
+<!-- ============================== 3.2 ============================== -->
+<section class="pagina">
+  <h3>3.3 Separations between consecutive departures</h3>
+  <ul>
+    <li><b>Pairs.</b> All the departures of 24L and 06R of the period sorted by ATOT; each one (the follower) with the previous one (the leader), whatever their runways. The columns <code>LEADER_RUNWAY</code> and <code>FOLLOWER_RUNWAY</code> give the runway of each one.</li>
+    <li><b>TWR zone.</b> The first detection of the follower past the end of its own runway (DER), at 0.5 NM or more from the DER and moving away from it. Radar, wake and LoA minimums apply.</li>
+    <li><b>TMA zone.</b> Every later detection of the follower while the leader still has data. Radar and wake minimums apply; only the minimum distance of the pair is kept.</li>
+    <li><b>Position of the leader.</b> Detections of the two aircraft do not arrive at the same time, so the position of the leader at the time of each detection of the follower is interpolated linearly between its detections before and after. Its altitude is the one of its previous detection plus IVV × elapsed time. If the leader has no detection after that time but its last one is at most <b>5 s</b> old (one antenna turn), the position and altitude of that last detection are used as they are, without extrapolating (in both zones).</li>
+    <li><b>Leader already out.</b> If at the TWR detection the last detection of the leader is older (it has left the analysed zone: above 6000 ft or outside the window), no distance is measured: the pair is well separated and counts as compliant (<code>LEADER_OUT_TWR</code>).</li>
+    <li><b>Radar minimum.</b> 3 NM in both zones. An <b>operational loss</b> of separation is an infringement of a horizontal minimum with less than 1000 ft of altitude difference at the same time.</li>
+    <li><b>Wake turbulence</b> (ICAO category of the flight plan). TWR zone: minimum distance and minimum time; the time between the two departures is the ATOT difference; an infringement of either of them is an infringement. TMA zone: distance only. The combinations that are not in the table do not apply.</li>
+    <li><b>LoA</b> (TWR zone only). Minimum by engine class of the two aircraft and whether they fly the same SID: the same group of the same-SID table of their runway, or exactly the same SID. Two departures of different runways fly different SIDs (each SID belongs to one runway), so the "different SID" minimum applies.</li>
+  </ul>
+  <table>
+    <tr><th>Leader &rarr; follower</th><th>Heavy</th><th>Medium</th><th>Light</th></tr>
+    <tr><td><b>Super Heavy</b></td><td>6 NM (2 min)</td><td>7 NM (3 min)</td><td>8 NM (3 min)</td></tr>
+    <tr><td><b>Heavy</b></td><td>4 NM (no time)</td><td>5 NM (2 min)</td><td>6 NM (2 min)</td></tr>
+    <tr><td><b>Medium</b></td><td>&mdash;</td><td>&mdash;</td><td>5 NM (2 min)</td></tr>
+  </table>
+  <p class="leyenda-tabla">Table 4. Wake turbulence minimums of the assignment, TWR zone (distance and time). TMA zone: the same distances, without time.</p>
+  <table>
+    <tr><th>Leader &rarr; follower</th><th>HP</th><th>R</th><th>LP</th><th>NR+</th><th>NR-</th><th>NR</th></tr>
+    <tr><td><b>HP</b></td><td>5 / 3</td><td>5 / 3</td><td>5 / 3</td><td>3 / 3</td><td>3 / 3</td><td>3 / 3</td></tr>
+    <tr><td><b>R</b></td><td>7 / 5</td><td>5 / 3</td><td>5 / 3</td><td>3 / 3</td><td>3 / 3</td><td>3 / 3</td></tr>
+    <tr><td><b>LP</b></td><td>8 / 6</td><td>6 / 4</td><td>5 / 3</td><td>3 / 3</td><td>3 / 3</td><td>3 / 3</td></tr>
+    <tr><td><b>NR+</b></td><td>11 / 8</td><td>9 / 6</td><td>9 / 6</td><td>5 / 3</td><td>3 / 3</td><td>3 / 3</td></tr>
+    <tr><td><b>NR-</b></td><td>9 / 9</td><td>9 / 9</td><td>9 / 9</td><td>9 / 6</td><td>5 / 3</td><td>3 / 3</td></tr>
+    <tr><td><b>NR</b></td><td>9 / 9</td><td>9 / 9</td><td>9 / 9</td><td>9 / 9</td><td>9 / 9</td><td>5 / 3</td></tr>
+  </table>
+  <p class="leyenda-tabla">Table 5. LoA minimums of the assignment (NM), same SID / different SID, TWR zone only.</p>
+</section>
+
+<!-- ============================== 3.3-3.5 ============================== -->
+<section class="pagina">
+  <h3>3.4 Start of the turn on RWY 24L and radial 234</h3>
+  <ul>
+    <li><b>Start of the turn</b>, with the order of the assignment and comparing the values of RA and TTA at the time t and at t + 16 s: the turn is confirmed at the first BDS 5.0 sample (one every 16 s) with |roll angle| (RA) ≥ 3° whose true track angle (TTA) has also changed ≥ 3° from the previous sample, in the same direction as the roll. A roll that only corrects the drift with crosswind (the nose turns a few degrees but the track stays on the runway heading) does not count. The sample is also valid if the whole turn fits before the next sample: in the next one the wings are almost level again (|RA| &lt; 3°) and the TTA has changed ≥ 3°. A last case covers a gap in the data, and only then: if more than 20 s pass between two BDS 5.0 samples (16 s plus one antenna turn), the sample in between has been lost (VLG234R, section 5.2), and if both samples have |RA| &lt; 3° but the TTA has changed ≥ 3° from one to the other, the whole turn happened inside the gap; it is confirmed at the second sample, to the side of the TTA change, and placed with the heading as usual. Without a gap this case does not apply: with a sample every 16 s, a roll below 3° is only a small heading correction, even if the track moves a few degrees. If the flight sends no TTA, the roll angle alone is enough; if it has no roll angle, the first sample whose TTA has changed ≥ 3° from the first value; as a last resort, a change of magnetic heading (BDS 6.0) of more than 2°.</li>
+    <li>RA and TTA only arrive every 16 s, while the heading arrives every 4 s. So the time is refined with the heading: between the previous RA sample and the one that confirms the turn, the first detection from which the heading stays changed at least 2° <b>in the same direction as the roll angle</b> (on 24L, to the left: the heading goes down towards 229°) in every detection up to the RA sample. A change to the other side, or an isolated peak that comes back below 2°, is a heading correction and not the turn; if there is no such detection, the RA detection itself is the start of the turn.</li>
+    <li>That detection only says that the turn started in the 4 s before it, so it is <b>placed to the second</b>: the heading is interpolated linearly between the previous detection and this one, and the start of the turn is the first 1 s sample where the change of heading reaches 2° in the direction of the turn. Its time, position and altitude (previous altitude + IVV × time) are those of that sample.</li>
+    <li>The SID chart of 24L asks to keep the runway heading (244°) up to <b>402 ft</b> (394 ft of height plus the 8 ft of elevation of the threshold) and to start the roll <b>below 500 ft</b>. Each start of the turn is classified <b>Early</b> (below 402 ft), <b>In window</b> (402 to less than 500 ft) or <b>Late</b> (500 ft or above); the turns started below 500 ft (early or in window) are also counted.</li>
+    <li><b>Radial:</b> true bearing from DVOR BCN (41° 18' 25.6" N, 2° 06' 28.1" E) to the start of the turn, minus the magnetic variation of 1° E. As a check, the coast point of the SID note (41° 16' 05.4" N, 2° 02' 00.0" E) gives 234.19°.</li>
+    <li><b>Crossing of R-234:</b> a departure crosses the radial if any segment between two consecutive detections cuts the half-line that starts at the DVOR and passes through the coast point.</li>
+  </ul>
+  <h3>3.5 Noise abatement departure procedure (NADP) on RWY 24L</h3>
+  <ul>
+    <li>IAS (BDS 6.0) at the first 1 s sample with corrected altitude ≥ 800 ft and at the first one ≥ 3000 ft; if that sample has no IAS, the next valid one. With the 1 s samples the altitude taken is much closer to 800 and 3000 ft (median 823 and 3020 ft in the full day) than with the detections every 4 s. The time and altitude taken are kept.</li>
+    <li>With NADP 1 the aircraft keeps V2 + 10-20 kt up to about 3000 ft and then accelerates, so IAS(3000) − IAS(800) is small; with NADP 2 it accelerates from about 800 ft, so the difference is large.</li>
+    <li>A departure is NADP 1 if the difference is below <b>15 kt</b> (section 4) and NADP 2 otherwise. Without an altitude of 800 or 3000 ft in the data, or without IAS, it is not classified (NA).</li>
+  </ul>
+  <h3>3.6 Altitude and IAS over the threshold</h3>
+  <ul>
+    <li>The threshold of the analysis is the end of the departure runway (DER): DER 24L at 41° 16' 56.32" N, 2° 04' 27.66" E and DER 06R at 41° 17' 31.99" N, 2° 06' 11.81" E (the threshold of the opposite runway).</li>
+    <li><b>Geographic filter of the THR:</b> a polygon around the DER of each runway, <b>60 m on each side of the runway axis</b> (the runway, 45 m wide, with its shoulders) and from 150 m before to 150 m after the DER (corners in the table below and map in section 5.4). A departure flies the 300 m of the polygon in about 4 s, so there would rarely be a radar detection inside it: the filter is applied to the <b>1 s samples</b>, and each departure inside leaves 2 to 6 samples (4.3 on average on 24L).</li>
+    <li>A departure <b>passes over the threshold</b> if some of its 1 s samples is inside the polygon. Each aircraft counts once: its time, altitude and IAS are those of the sample inside closest to the DER line (the perpendicular to the axis at the DER). Altitude as in the example of the assignment (previous detection + IVV × elapsed time); IAS of the previous detection or the next valid one. The statistics (median, P95, P99 and mean) use only the departures inside, as in the table of the assignment; those that never enter (they do not fly over the threshold: they move away from the axis before the end of the runway) are counted apart, as the assignment expects some aircraft never to appear inside the filter.</li>
+    <li>The size of the polygon is the balance between unique aircraft and repeated samples of the same callsign. The <b>width</b> decides which aircraft enter: in the full day, 488 of the 497 departures of 24L cross the DER line less than 60 m from the axis and the other 9 are scattered further out, up to 141 m, so 60 m is where the distribution breaks (and also the runway with its shoulders). The <b>length</b> decides the repetitions: 300 m give about 4 samples per aircraft; a longer polygon would add samples far from the DER, which are higher.</li>
+  </ul>
+  <table class="compacta entera">
+    <thead><tr><th>Corner</th><th>RWY 24L (lat, lon)</th><th>RWY 06R (lat, lon)</th></tr></thead>
+    <tr><td>150 m before the DER, 60 m left of the axis</td><td>41.2823778 N, 2.0762764 E</td><td>41.2921532 N, 2.1013539 E</td></tr>
+    <tr><td>150 m after the DER, 60 m left of the axis</td><td>41.2812606 N, 2.0730161 E</td><td>41.2932696 N, 2.1046152 E</td></tr>
+    <tr><td>150 m after the DER, 60 m right of the axis</td><td>41.2822444 N, 2.0724236 E</td><td>41.2922857 N, 2.1052072 E</td></tr>
+    <tr><td>150 m before the DER, 60 m right of the axis</td><td>41.2833616 N, 2.0756839 E</td><td>41.2911693 N, 2.1019459 E</td></tr>
+  </table>
+  <p class="leyenda-tabla">Table 6. Corners of the THR polygon of each runway (WGS84, decimal degrees), as written in <code>umbral.py</code>.</p>
+</section>
+
+<!-- ============================== 4 ============================== -->
+<section class="pagina">
+  <h2>4. Design decisions</h2>
+  <p>The assignment leaves several criteria open. The table lists the option chosen for each one and why. The thresholds chosen from the data are named constants in the code, and each of them has a sensitivity table in the results.</p>
+  <table class="decisiones">
+    <thead><tr><th>Criterion</th><th>Option chosen</th><th>Why</th></tr></thead>
+    <tr><td>Radar files</td><td>The six files decoded in time order as one stream; exact duplicates removed.</td><td>Keeps the last BP of each aircraft from one file to the next; the files overlap about one minute.</td></tr>
+    <tr><td>Periods</td><td>By the ATOT of the plan; start included, end excluded.</td><td>The ATOT is the take-off time; each departure belongs to one period only.</td></tr>
+    <tr><td>Association with the plan</td><td>Same callsign, ATOT − 2 min to ATOT + 30 min.</td><td>The first detection arrives 13 to 27 s before the ATOT; 30 min covers the climb up to 6000 ft.</td></tr>
+    <tr><td>Missing callsign</td><td>From the next detection with the same TA, else the previous one; without TA, the closest one with the same Mode 3/A and the same radar track number within 5 min.</td><td>The same aircraft flies several flights a day with different callsigns; the Mode 3/A code is reused during the day and code 1000 is sent by many aircraft at once.</td></tr>
+    <tr><td>Missing SID</td><td>Last SID name of the route, completed with the 06R chart or the most usual SID of the 24L plans; else from the BLxxx points of the route.</td><td>Written like the SIDs of the plans; the 24L chart of the assignment is an old version; the BLxxx points are part of the SIDs.</td></tr>
+    <tr><td>Missing corrected altitude</td><td>QNH = median of the BP of the other aircraft in the 10 min before the ATOT; else the last one, up to 60 min old.</td><td>The QNH is the same for the whole airport, changes slowly and is published every 30 min.</td></tr>
+    <tr><td>Reference point</td><td>The DER of the departure runway, for the TWR zone and for the threshold.</td><td>The departures fly over the DER, not over the threshold of their own runway.</td></tr>
+    <tr><td>TWR detection</td><td>First detection at 0.5 NM or more from the DER of the follower's runway and moving away from it.</td><td>Avoids taking a detection still over the runway.</td></tr>
+    <tr><td>Pairs</td><td>All the departures of 24L and 06R by ATOT, also between runways; different runways = different SID for the LoA.</td><td>The departures of the two runways share the airspace after take-off; each SID belongs to one runway.</td></tr>
+    <tr><td>Position of the leader</td><td>Linear interpolation; altitude = previous + IVV × time.</td><td>The two aircraft are not detected at the same time.</td></tr>
+    <tr><td>Leader without a later detection</td><td>Its last detection, as it is, if it is at most 5 s old.</td><td>One antenna turn: the leader was still in the data; the follower is checked against its last known position.</td></tr>
+    <tr><td>Leader already out</td><td><code>LEADER_OUT_TWR</code>: no distance, counts as compliant; percentages over all pairs.</td><td>The leader has already climbed above 6000 ft or left the area: there is nothing to compare (in 04:00-08:00 these pairs are 105 s or more apart).</td></tr>
+    <tr><td>TMA zone</td><td>While the leader has data; one value per pair, the minimum.</td><td>The worst case of the pair.</td></tr>
+    <tr><td>Time between departures</td><td>ATOT difference.</td><td>The wake time minimums are between take-offs.</td></tr>
+    <tr><td>Wake</td><td>TWR: distance or time; Heavy &rarr; Heavy distance only; other combinations do not apply.</td><td>As the table of the assignment.</td></tr>
+    <tr><td>Operational loss</td><td>Horizontal infringement and less than 1000 ft of altitude difference.</td><td>Below 1000 ft there is no vertical separation.</td></tr>
+    <tr><td>Same SID (LoA)</td><td>Same group of the table of the runway, or exactly the same SID; else different.</td><td>A SID outside the tables, or no SID, cannot be in a group.</td></tr>
+    <tr><td>Interpolation</td><td>1 s samples between detections: linear position, altitude = previous + IVV × time, IAS and heading of the previous detection.</td><td>As the assignment says; used for the threshold, the NADP and the start of the turn.</td></tr>
+    <tr><td>Start of turn</td><td>RA 3° confirmed by a TTA change of 3° to the same side in 16 s (or, after a gap of more than 20 s with |RA| &lt; 3° at both ends, by the TTA change alone), heading 2° (refined with a heading change to the side of the roll that lasts up to the RA sample, and placed to the second).</td><td>Noise in the straight part: |RA| P95 2.1°, heading change P95 1.9° (04:00-08:00); 2.1° and 1.6° in the full day. The TTA leaves out the drift corrections with crosswind.</td></tr>
+    <tr><td>Turn window</td><td>Early below 402 ft, In window 402 to less than 500 ft, Late 500 ft or above.</td><td>The SID chart: runway heading up to 402 ft (394 ft of height + 8 ft of threshold elevation) and roll before 500 ft.</td></tr>
+    <tr><td>NADP threshold</td><td>15 kt.</td><td>With NADP 1 the IAS changes at most about 10 kt; 5 kt of margin because the sample taken can be a bit above 3000 ft and the aircraft may have started to accelerate.</td></tr>
+    <tr><td>THR polygon</td><td>60 m on each side of the axis, from 150 m before to 150 m after the DER, on the 1 s samples.</td><td>The runway with its shoulders and the break in the lateral distribution (488 of 497 within 60 m); about 4 samples per aircraft.</td></tr>
+    <tr><td>Next day</td><td>The 93 records of the next day (00:00:01 to 00:00:59 UTC) at the end of <code>P3_20h_00h.ast</code> are kept with 24 h added to their time (24:00:01 to 24:00:59).</td><td>All the times are UTC and the ASTERIX time goes back to 0 at midnight; this way they stay in time order. None belongs to a departure of the list.</td></tr>
+  </table>
+  <p class="leyenda-tabla">Table 7. Criteria not fixed by the assignment.</p>
+</section>
+
+<!-- ============================== 4 (cont.): sensibilidad ============================== -->
+<section class="pagina">
+  <h3>4.1 Sensitivity of the thresholds</h3>
+  <p>The start of the turn and the NADP depend on thresholds chosen from the data. The sensitivity tables show how the results change with other values. For the start of the turn, the heading threshold is the one that matters most, because it refines the time of the turn every 4 s; the roll threshold hardly changes anything, because the turn must also be confirmed by the track angle. The last two columns count the turns in the 402-500 ft window and below 500 ft:</p>
+  <table class="compacta"><thead><tr><th>Varied</th><th>RA threshold (&deg;)</th><th>HDG threshold (&deg;)</th><th>Turns with altitude</th><th>Median altitude (ft)</th><th>In 402-500 ft window</th><th>Below 500 ft</th></tr></thead><tr><td>HDG</td><td>3</td><td>1</td><td>94</td><td>526.8</td><td>24</td><td>41</td></tr><tr><td>HDG</td><td>3</td><td>2</td><td>94</td><td>588.4</td><td>17</td><td>22</td></tr><tr><td>HDG</td><td>3</td><td>3</td><td>94</td><td>620.8</td><td>7</td><td>9</td></tr><tr><td>RA</td><td>2</td><td>2</td><td>94</td><td>588.4</td><td>17</td><td>22</td></tr><tr><td>RA</td><td>3</td><td>2</td><td>94</td><td>588.4</td><td>17</td><td>22</td></tr><tr><td>RA</td><td>5</td><td>2</td><td>94</td><td>588.4</td><td>17</td><td>22</td></tr></table>
+
+  <p class="leyenda-tabla">Table 8. Start of the turn with other thresholds, 04:00-08:00 (TTA stays at 3°). The values used are RA 3° and HDG 2°.</p>
+  <table class="compacta"><thead><tr><th>Varied</th><th>RA threshold (&deg;)</th><th>HDG threshold (&deg;)</th><th>Turns with altitude</th><th>Median altitude (ft)</th><th>In 402-500 ft window</th><th>Below 500 ft</th></tr></thead><tr><td>HDG</td><td>3</td><td>1</td><td>496</td><td>553.3</td><td>89</td><td>177</td></tr><tr><td>HDG</td><td>3</td><td>2</td><td>496</td><td>612.7</td><td>64</td><td>89</td></tr><tr><td>HDG</td><td>3</td><td>3</td><td>496</td><td>649.9</td><td>34</td><td>43</td></tr><tr><td>RA</td><td>2</td><td>2</td><td>496</td><td>612.7</td><td>65</td><td>90</td></tr><tr><td>RA</td><td>3</td><td>2</td><td>496</td><td>612.7</td><td>64</td><td>89</td></tr><tr><td>RA</td><td>5</td><td>2</td><td>496</td><td>614.3</td><td>64</td><td>88</td></tr></table>
+
+  <p class="leyenda-tabla">Table 9. The same for the full day.</p>
+  <p>For the NADP, in 04:00-08:00 the result is the same with 10, 15 or 20 kt: no departure has a difference between 5 and 20 kt. In the full day the two groups are the same, but some departures fall in between (3 between 5 and 10 kt, 4 between 10 and 15 kt, 2 between 15 and 20 kt, 1 between 20 and 25 kt and 2 between 25 and 30 kt), so the threshold moves a few departures from one group to the other:</p>
+  <table class="compacta"><thead><tr><th>Threshold (kt)</th><th>NADP 1</th><th>NADP 2</th><th>NA</th></tr></thead><tr><td>10</td><td>8</td><td>86</td><td>0</td></tr><tr><td>15</td><td>8</td><td>86</td><td>0</td></tr><tr><td>20</td><td>8</td><td>86</td><td>0</td></tr></table>
+
+  <p class="leyenda-tabla">Table 10. NADP with other thresholds, 04:00-08:00.</p>
+  <table class="compacta"><thead><tr><th>Threshold (kt)</th><th>NADP 1</th><th>NADP 2</th><th>NA</th></tr></thead><tr><td>10</td><td>94</td><td>402</td><td>1</td></tr><tr><td>15</td><td>98</td><td>398</td><td>1</td></tr><tr><td>20</td><td>100</td><td>396</td><td>1</td></tr></table>
+
+  <p class="leyenda-tabla">Table 11. NADP with other thresholds, full day.</p>
+  <p>The width of the THR polygon is the runway with its shoulders, and it also falls where the lateral distribution breaks: with 150 m every departure of the day would enter, also the ones that do not fly over the threshold. With 60 m, 490 of 497 enter on 24L (7 never inside, 1.4 %) and 27 of 27 on 06R; 464 of the 497 on 24L cross within 25 m of the axis.</p>
+</section>
+
+<!-- ============================== 5 ============================== -->
+<section class="pagina">
+  <h2>5. Results full day</h2>
+  <p>524 departures: 497 by RWY 24L and 27 by RWY 06R, all of them with radar detections (24,842 detections associated) and all of them with a SID. 12 departures have an estimated altitude; two of them (SWT220 and RYR82GJ, at night) with the last QNH of the previous hour.</p>
+  <h3>5.1 Separations</h3>
+  <p>523 pairs of consecutive departures: 495 24L &rarr; 24L, 26 06R &rarr; 06R and 2 between runways (BCS3WP 24L &rarr; RYR82GJ 06R at 03:58 and VLG365N 06R &rarr; VLG3YR 24L at 05:00, 582 and 518 s apart, whose leader had already left the zone at the TWR detection). 407 were measured in the TWR zone and in 116 the leader had already left the zone; in 11 pairs the leader had no detection after the TWR time but its last one was at most 5 s old, so that detection is used (for example TVF32ER &rarr; VLG911N, 5.41 NM and 4,625 ft apart). The wake minimum applies to 40 pairs (34 Heavy &rarr; Medium, 3 Medium &rarr; Light, 1 Heavy &rarr; Heavy, 1 Heavy &rarr; Light and 1 Super Heavy &rarr; Medium). The median distance at the TWR detection is 4.95 NM, the median minimum distance in TMA 5.01 NM and the median time between departures 96 s.</p>
+  <table class=""><thead><tr><th>Minimum</th><th>TWR infringements</th><th>TWR operational losses</th><th>TMA infringements</th><th>TMA operational losses</th></tr></thead><tr><td>Radar 3 NM</td><td>2 of 523 (0.4 %)</td><td>0 of 523 (0.0 %)</td><td>3 of 523 (0.6 %)</td><td>0 of 523 (0.0 %)</td></tr><tr><td>Wake</td><td>2 of 523 (0.4 %)</td><td>0 of 523 (0.0 %)</td><td>0 of 523 (0.0 %)</td><td>0 of 523 (0.0 %)</td></tr><tr><td>LoA</td><td>48 of 523 (9.2 %)</td><td>n/a</td><td>n/a</td><td>n/a</td></tr></table>
+
+  <p class="leyenda-tabla">Table 12. Infringements and operational losses, full day (all pairs).</p>
+  <ul>
+    <li><b>Radar:</b> 2 infringements in TWR and 3 in TMA (MAC374N &rarr; VLG7LY, TVF42PY &rarr; VLG6504 and EJU4384 &rarr; VLG3070), none of them an operational loss: the altitude difference was always more than 1000 ft (1,100 to 2,680 ft).</li>
+    <li><b>Wake:</b> 2 infringements, both in TWR and by time, both Heavy &rarr; Medium with a minimum of 120 s: KAC136 &rarr; VLG8DC (116 s) and UAL673 &rarr; PGT5YF (117 s). The distance (6.3 NM) was above the 5 NM minimum.</li>
+    <li><b>LoA:</b> 48 infringements (9.2 %), all 24L &rarr; 24L: 45 R &rarr; R with the same SID (5 NM), 1 R &rarr; LP same SID, 1 R &rarr; R and 1 R &rarr; HP with different SIDs. They happen at every hour from 06:00 to 19:00.</li>
+  </ul>
+  <figure>
+    <img src="figuras/donuts_full.png" style="width: 150mm;" alt="Pairs that comply with each minimum, full day">
+    <figcaption>Figure 1. Pairs that comply with each minimum, full day (radar and wake in either zone, LoA in TWR). The wake minimum does not apply to 92.4 % of the pairs.</figcaption>
+  </figure>
+  <figure>
+    <img src="figuras/sep_full.png" style="width: 150mm;" alt="Distances and time between departures, full day">
+    <figcaption>Figure 2. Distance in the TWR and TMA zones (the red line is the radar minimum) and time between departures against TWR distance, full day.</figcaption>
+  </figure>
+  <h4>Statistics of the distances</h4>
+  <p>For the pairs measured in each zone: mean, minimum, maximum, P95, standard deviation (SD) and variance (Var), grouped by the wake categories of leader and follower and by same or different SID. The Heavy &rarr; Medium pairs are 7.29 NM apart on average at the TWR detection, 2.3 NM more than the Medium &rarr; Medium ones (5.03 NM), because of the wake minimum. The pairs with the same SID are farther apart than those with different SIDs (5.65 against 5.04 NM), because their LoA minimum is larger. The 21 pairs 06R &rarr; 06R measured are farther apart than the 386 pairs 24L &rarr; 24L (5.95 against 5.20 NM on average); the 2 pairs between runways have no distance.</p>
+  <table class="compacta lista entera"><thead><tr><th rowspan="2">Group</th><th colspan="7">Distance at the TWR detection (NM)</th><th colspan="7">Minimum distance in TMA (NM)</th></tr><tr><th>Pairs</th><th>Mean</th><th>Min</th><th>Max</th><th>P95</th><th>SD</th><th>Var</th><th>Pairs</th><th>Mean</th><th>Min</th><th>Max</th><th>P95</th><th>SD</th><th>Var</th></tr></thead><tr><td>All pairs</td><td>407</td><td>5.24</td><td>2.73</td><td>10.06</td><td>7.71</td><td>1.37</td><td>1.87</td><td>398</td><td>5.25</td><td>2.75</td><td>10.12</td><td>7.58</td><td>1.31</td><td>1.71</td></tr><tr><td>Wake Medium &rarr; Medium</td><td>350</td><td>5.03</td><td>2.73</td><td>10.06</td><td>7.13</td><td>1.18</td><td>1.40</td><td>343</td><td>5.05</td><td>2.75</td><td>9.51</td><td>7.11</td><td>1.12</td><td>1.25</td></tr><tr><td>Wake Medium &rarr; Heavy</td><td>28</td><td>5.72</td><td>3.16</td><td>9.10</td><td>8.36</td><td>1.63</td><td>2.66</td><td>27</td><td>5.71</td><td>3.14</td><td>9.20</td><td>8.53</td><td>1.60</td><td>2.56</td></tr><tr><td>Wake Heavy &rarr; Medium</td><td>23</td><td>7.29</td><td>5.74</td><td>9.54</td><td>9.05</td><td>0.98</td><td>0.97</td><td>22</td><td>7.21</td><td>5.65</td><td>9.60</td><td>9.11</td><td>0.98</td><td>0.96</td></tr><tr><td>Wake Light &rarr; Medium</td><td>1</td><td>4.29</td><td>4.29</td><td>4.29</td><td>4.29</td><td>-</td><td>-</td><td>1</td><td>4.37</td><td>4.37</td><td>4.37</td><td>4.37</td><td>-</td><td>-</td></tr><tr><td>Wake Medium &rarr; Light</td><td>1</td><td>8.18</td><td>8.18</td><td>8.18</td><td>8.18</td><td>-</td><td>-</td><td>1</td><td>8.42</td><td>8.42</td><td>8.42</td><td>8.42</td><td>-</td><td>-</td></tr><tr><td>Wake Heavy &rarr; Heavy</td><td>1</td><td>9.82</td><td>9.82</td><td>9.82</td><td>9.82</td><td>-</td><td>-</td><td>1</td><td>9.62</td><td>9.62</td><td>9.62</td><td>9.62</td><td>-</td><td>-</td></tr><tr><td>Wake Heavy &rarr; Light</td><td>1</td><td>7.25</td><td>7.25</td><td>7.25</td><td>7.25</td><td>-</td><td>-</td><td>1</td><td>7.27</td><td>7.27</td><td>7.27</td><td>7.27</td><td>-</td><td>-</td></tr><tr><td>Wake Medium &rarr; Super Heavy</td><td>1</td><td>6.07</td><td>6.07</td><td>6.07</td><td>6.07</td><td>-</td><td>-</td><td>1</td><td>6.20</td><td>6.20</td><td>6.20</td><td>6.20</td><td>-</td><td>-</td></tr><tr><td>Wake Super Heavy &rarr; Medium</td><td>1</td><td>10.00</td><td>10.00</td><td>10.00</td><td>10.00</td><td>-</td><td>-</td><td>1</td><td>10.12</td><td>10.12</td><td>10.12</td><td>10.12</td><td>-</td><td>-</td></tr><tr><td>Different SID</td><td>273</td><td>5.04</td><td>2.73</td><td>10.06</td><td>7.61</td><td>1.32</td><td>1.74</td><td>266</td><td>5.06</td><td>2.75</td><td>10.12</td><td>7.45</td><td>1.24</td><td>1.54</td></tr><tr><td>Same SID</td><td>134</td><td>5.65</td><td>2.95</td><td>9.82</td><td>8.22</td><td>1.38</td><td>1.90</td><td>132</td><td>5.64</td><td>2.93</td><td>9.62</td><td>8.21</td><td>1.36</td><td>1.85</td></tr></table>
+  <p class="leyenda-tabla">Table 13. Statistics of the distances, full day (NM). SD (standard deviation) and Var (variance, NM²) are not given with only one pair. Pairs whose leader had already left the zone have no distance.</p>
+  <p>The dashboard groups the same statistics also by airline and aircraft type of the follower, by pair of SIDs and by pair of runways (the 10 groups with most pairs and the rest in "Others"). By airline of the follower:</p>
+<table class="compacta lista entera"><thead><tr><th rowspan="2">Group</th><th colspan="7">Distance at the TWR detection (NM)</th><th colspan="7">Minimum distance in TMA (NM)</th></tr><tr><th>Pairs</th><th>Mean</th><th>Min</th><th>Max</th><th>P95</th><th>SD</th><th>Var</th><th>Pairs</th><th>Mean</th><th>Min</th><th>Max</th><th>P95</th><th>SD</th><th>Var</th></tr></thead><tr><td>All pairs</td><td>407</td><td>5.24</td><td>2.73</td><td>10.06</td><td>7.71</td><td>1.37</td><td>1.87</td><td>398</td><td>5.25</td><td>2.75</td><td>10.12</td><td>7.58</td><td>1.31</td><td>1.71</td></tr><tr><td>VLG</td><td>163</td><td>5.04</td><td>2.73</td><td>8.85</td><td>7.36</td><td>1.18</td><td>1.40</td><td>160</td><td>5.06</td><td>2.75</td><td>8.94</td><td>7.28</td><td>1.17</td><td>1.36</td></tr><tr><td>RYR</td><td>61</td><td>5.18</td><td>3.38</td><td>9.62</td><td>7.61</td><td>1.29</td><td>1.66</td><td>61</td><td>5.24</td><td>3.45</td><td>9.51</td><td>7.45</td><td>1.26</td><td>1.58</td></tr><tr><td>EJU</td><td>11</td><td>5.64</td><td>3.62</td><td>9.11</td><td>7.89</td><td>1.57</td><td>2.47</td><td>10</td><td>5.37</td><td>3.72</td><td>6.73</td><td>6.66</td><td>1.07</td><td>1.15</td></tr><tr><td>IBE</td><td>13</td><td>5.59</td><td>3.61</td><td>8.27</td><td>8.20</td><td>1.79</td><td>3.20</td><td>12</td><td>5.51</td><td>3.67</td><td>8.33</td><td>8.03</td><td>1.73</td><td>2.99</td></tr><tr><td>DLH</td><td>12</td><td>5.27</td><td>3.83</td><td>7.21</td><td>7.19</td><td>1.06</td><td>1.12</td><td>12</td><td>5.36</td><td>3.92</td><td>7.32</td><td>7.22</td><td>1.04</td><td>1.09</td></tr><tr><td>WMT</td><td>6</td><td>5.01</td><td>4.20</td><td>5.91</td><td>5.76</td><td>0.57</td><td>0.33</td><td>6</td><td>5.03</td><td>4.26</td><td>5.61</td><td>5.54</td><td>0.46</td><td>0.21</td></tr><tr><td>EWG</td><td>5</td><td>5.21</td><td>3.92</td><td>6.96</td><td>6.68</td><td>1.13</td><td>1.29</td><td>5</td><td>5.28</td><td>4.05</td><td>7.03</td><td>6.75</td><td>1.13</td><td>1.27</td></tr><tr><td>WZZ</td><td>6</td><td>4.95</td><td>3.93</td><td>7.07</td><td>6.54</td><td>1.10</td><td>1.21</td><td>6</td><td>5.05</td><td>3.99</td><td>7.11</td><td>6.60</td><td>1.08</td><td>1.17</td></tr><tr><td>AEA</td><td>6</td><td>6.39</td><td>4.52</td><td>8.42</td><td>7.99</td><td>1.25</td><td>1.57</td><td>6</td><td>6.43</td><td>4.62</td><td>8.57</td><td>8.11</td><td>1.28</td><td>1.63</td></tr><tr><td>EZY</td><td>7</td><td>5.43</td><td>3.56</td><td>10.00</td><td>8.68</td><td>2.15</td><td>4.60</td><td>7</td><td>5.54</td><td>3.64</td><td>10.12</td><td>8.80</td><td>2.15</td><td>4.63</td></tr><tr><td>Others</td><td>117</td><td>5.44</td><td>3.16</td><td>10.06</td><td>9.00</td><td>1.57</td><td>2.46</td><td>113</td><td>5.42</td><td>3.13</td><td>9.62</td><td>8.43</td><td>1.48</td><td>2.18</td></tr></table>
+  <p class="leyenda-tabla">Table 14. Statistics of the distances by airline of the follower (first three letters of the callsign), full day (NM).</p>
+</section>
+
+<!-- ============================== 5 (cont.) ============================== -->
+<section class="pagina">
+  <h4>Closest distance: TVF42PY &rarr; VLG6504</h4>
+  <p>The closest pair of the day is TVF42PY (A20N, SID OLOXO1C, ATOT 11:31:00) followed by VLG6504 (A320, SID DIPES1C, ATOT 11:32:06) on 24L, only 66 s later. At the TWR detection of the follower (11:32:24) they were <b>2.73 NM</b> apart, and the minimum in TMA was 2.75 NM at 11:32:28. This infringes the radar minimum (3 NM) in both zones and the LoA minimum (3 NM with different SIDs), but it is not an operational loss: the leader was already about 2,680 ft higher. The distance grows above 3 NM after about one minute, when the two SIDs separate.</p>
+  <figure>
+    <img src="figuras/pareja_full.png" style="width: 168mm;" alt="TVF42PY and VLG6504">
+    <figcaption>Figure 3. Trajectories of TVF42PY (white) and VLG6504 (cyan) and their distance over time, with the LoA minimum.</figcaption>
+  </figure>
+  <h4>Pairs with a radar or wake infringement, full day</h4>
+  <p>The 5 pairs that infringe the radar or the wake minimum. The complete list of the 50 pairs with some infringement (LoA included) is in Annex A.</p>
+  <table class="compacta entera"><thead><tr><th>Leader &rarr; follower</th><th>RWY</th><th>ATOT</th><th>Engine</th><th>Time (s)</th><th>TWR (NM)</th><th>TMA min (NM)</th><th>LoA minimum</th><th>Infringed</th></tr></thead><tr><td>MAC374N &rarr; VLG7LY</td><td>24L &rarr; 24L</td><td>09:18:47 / 09:19:57</td><td>R &rarr; R</td><td>70</td><td>2.95</td><td>2.96</td><td>5 NM (same)</td><td>radar TWR, radar TMA, LoA</td></tr><tr><td>TVF42PY &rarr; VLG6504</td><td>24L &rarr; 24L</td><td>11:31:00 / 11:32:06</td><td>R &rarr; R</td><td>66</td><td>2.73</td><td>2.75</td><td>3 NM (diff.)</td><td>radar TWR, radar TMA, LoA</td></tr><tr><td>KAC136 &rarr; VLG8DC</td><td>24L &rarr; 24L</td><td>13:44:47 / 13:46:43</td><td>R &rarr; R</td><td>116</td><td>6.26</td><td>6.34</td><td>3 NM (diff.)</td><td>wake TWR</td></tr><tr><td>UAL673 &rarr; PGT5YF</td><td>24L &rarr; 24L</td><td>14:35:11 / 14:37:08</td><td>R &rarr; R</td><td>117</td><td>6.28</td><td>5.65</td><td>3 NM (diff.)</td><td>wake TWR</td></tr><tr><td>EJU4384 &rarr; VLG3070</td><td>24L &rarr; 24L</td><td>15:06:55 / 15:08:16</td><td>R &rarr; R</td><td>81</td><td>3.18</td><td>2.93</td><td>5 NM (same)</td><td>radar TMA, LoA</td></tr></table>
+  <p class="leyenda-tabla">Table 15. Pairs with a radar or wake infringement, full day. TWR and TMA min are the distances of the pair; "same" / "diff." means same or different SID.</p>
+  <figure>
+    <img src="figuras/loa_full.png" style="width: 150mm;" alt="LoA by engine class, full day">
+    <figcaption>Figure 4. LoA compliance by engine class and SID, full day ("x of N": infringing pairs of the pairs of that combination).</figcaption>
+  </figure>
+</section>
+
+<!-- ============================== 5.2 ============================== -->
+<section class="pagina">
+  <h3>5.2 Start of the turn and radial 234 (24L)</h3>
+  <table class=""><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tr><td>24L departures</td><td>497</td></tr><tr><td>Start of turn found (RA / TTA / HDG)</td><td>496 (494 / 2 / 0)</td></tr><tr><td>Window 402-500 ft: early / in window / late</td><td>25 / 64 / 407 (5.0 / 12.9 / 82.1 %)</td></tr><tr><td>Started below 500 ft</td><td>89 of 496 (17.9 %)</td></tr><tr><td>Altitude at the start: median / P95 / P99 / mean</td><td>612.7 / 847.4 / 1,272.8 / 618.7 ft</td></tr><tr><td>Radial of DVOR BCN: min / median / max</td><td>217.2 / 226.2 / 230.2&deg;</td></tr><tr><td>Crossings of R-234</td><td>0</td></tr></table>
+
+  <p class="leyenda-tabla">Table 16. Start of the turn, full day.</p>
+  <p>494 starts of the turn are found with the roll angle, 2 with the track angle (TES231 and EVE881, without roll angle) and 1 is not found: SWT220 sends no BDS data at all. <b>Only 64 of 496 (12.9 %) start the turn in the 402-500 ft window of the SID chart</b>; 25 (5.0 %) start before 402 ft (early) and 407 (82.1 %) at 500 ft or above (late). In total, 89 (17.9 %) start below 500 ft; the median is 612.7 ft. Requiring the track angle to turn as well (at least 3° between two BDS 5.0 samples, 16 s apart, to the side of the roll) leaves out the rolls that only correct the drift with crosswind: in those departures the heading moves 2-4° to the left right after lift-off but the track stays on the runway heading (245°), so the start of the turn is now found when the track really turns. Only 3 starts stay below 200 ft, and they are real early turns: the heading goes down steadily from lift-off up to the roll sample, whose track angle has already turned 3-8° to the left (SWT7TN at 192 ft, which also never enters the THR polygon; VLG1ZV at 178 ft; VLG32QU at 32 ft, which starts turning just after lift-off). No departure crosses R-234; the lowest radial is 217.2° (SWT7TN). VLG234R is the only departure that needs the gap case of section 3.4: it turns left just past the DER (heading 242° at 538 ft and 237° at 738 ft), then its next four detections are lost (20 s, the BDS 5.0 sample of the turn among them), and it reappears at 1,538 ft with the turn already finished: heading 193°, RA −2.8° and TTA 194°, 51° to the left of the previous sample. The two samples around the turn have |RA| &lt; 3°, so without the gap case the method would skip this turn and take the next one, a correction to the right from 190° to 233° (RA +22°) at 4,436 ft, 5.2 NM from the DER. With it, the start of the turn is at 637 ft, 0.1 NM past the DER (late, radial 225.2°); in <code>turn_24L.csv</code> its RA_DEG (−2.8°) and TTA_DEG (194°) are those of the sample after the gap, which is the one that confirms the turn.</p>
+  <figure>
+    <img src="figuras/turnwin_full.png" style="width: 150mm;" alt="Window of the SID chart and detection method, full day">
+    <figcaption>Figure 5. Starts of the turn early, in the 402-500 ft window and late, and method used to find them, full day.</figcaption>
+  </figure>
+  <figure>
+    <img src="figuras/turnmap_full.png" style="width: 160mm;" alt="Start of the turn, full day">
+    <figcaption>Figure 6. Start of the turn of the 24L departures (magenta early, below 402 ft; green in the window, 402 to 500 ft; red late, 500 ft or above) and radial 234 of DVOR BCN, full day.</figcaption>
+  </figure>
+  <p>The file <code>turn_24L.kml</code> places the same points in Google Earth (Figure 7), with the callsign of each departure next to its marker. Just past the DER the markers overlap and Google Earth hides some callsigns: VLG234R is there, 0.1 NM past the DER, with 87 other starts of the turn less than 100 m away.</p>
+  <figure>
+    <img src="figuras/turn_googleearth_full.jpg" style="width: 160mm;" alt="Start of the turn in Google Earth, full day">
+    <figcaption>Figure 7. Start of the turn of the 24L departures in Google Earth (turn_24L.kml), full day.</figcaption>
+  </figure>
+  <figure>
+    <img src="figuras/turnhist_full.png" style="width: 150mm;" alt="Altitude and radial at the start of the turn, full day">
+    <figcaption>Figure 8. Altitude (lines at 402 and 500 ft) and radial (line at 234°) at the start of the turn, full day.</figcaption>
+  </figure>
+</section>
+
+<!-- ============================== 5.3-6.4 ============================== -->
+<section class="pagina">
+  <h3>5.3 NADP (24L)</h3>
+  <table class=""><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tr><td>24L departures</td><td>497</td></tr><tr><td>NADP 1 / NADP 2 / not classified (NA)</td><td>98 / 398 / 1</td></tr><tr><td>NADP 1 / NADP 2 (% of classified)</td><td>19.8 / 80.2 %</td></tr><tr><td>IAS at 800 ft: median</td><td>161 kt</td></tr><tr><td>IAS at 3000 ft: median</td><td>212 kt</td></tr><tr><td>Altitude taken for 800 / 3000 ft: median</td><td>823 / 3020 ft</td></tr><tr><td>IAS difference NADP 1: min / max</td><td>-19 / 14 kt</td></tr><tr><td>IAS difference NADP 2: median</td><td>54 kt</td></tr></table>
+
+  <p class="leyenda-tabla">Table 17. NADP, full day.</p>
+  <p>98 departures fly NADP 1 (19.8 % of the classified) and 398 NADP 2; SWT220 is not classified because it sends no IAS. The NADP 1 departures belong to many airlines (WZZ 6, and MAC, BCS, DLH, KLM, AFR, UAL, EZY and TAP 4 each), while the 194 departures of Vueling on 24L are all NADP 2. With the 1 s samples the IAS is taken at 823 and 3020 ft (medians), and the result is the same as with the detections: 98 / 398 / 1.</p>
+  <p>By SID, the share of NADP 1 goes from 10.3 % (DALIN1C) to 57.1 % (LOBAR1C, 12 of 21); the three SIDs with most departures (OLOXO1C, DIPES1C and NATPI1C) are between 16 and 27 %.</p>
+  <table class="compacta entera"><thead><tr><th>SID</th><th>Departures</th><th>NADP 1</th><th>NADP 2</th><th>NA</th><th>NADP 1 (% of classified)</th></tr></thead><tr><td>OLOXO1C</td><td>79</td><td>18</td><td>61</td><td>0</td><td>22.8 %</td></tr><tr><td>DIPES1C</td><td>68</td><td>18</td><td>50</td><td>0</td><td>26.5 %</td></tr><tr><td>NATPI1C</td><td>61</td><td>10</td><td>51</td><td>0</td><td>16.4 %</td></tr><tr><td>LARPA1C</td><td>58</td><td>8</td><td>49</td><td>1</td><td>14.0 %</td></tr><tr><td>AGENA1C</td><td>55</td><td>8</td><td>47</td><td>0</td><td>14.5 %</td></tr><tr><td>LOTOS1C</td><td>51</td><td>7</td><td>44</td><td>0</td><td>13.7 %</td></tr><tr><td>SENIA1C</td><td>43</td><td>7</td><td>36</td><td>0</td><td>16.3 %</td></tr><tr><td>DALIN1C</td><td>29</td><td>3</td><td>26</td><td>0</td><td>10.3 %</td></tr><tr><td>LOBAR1C</td><td>21</td><td>12</td><td>9</td><td>0</td><td>57.1 %</td></tr><tr><td>GRAUS1C</td><td>16</td><td>6</td><td>10</td><td>0</td><td>37.5 %</td></tr><tr><td>Others</td><td>16</td><td>1</td><td>15</td><td>0</td><td>6.2 %</td></tr></table>
+  <p class="leyenda-tabla">Table 18. NADP by SID, full day: the 10 SIDs with most departures and the other 16 departures (4 SIDs) in Others.</p>
+  <figure>
+    <img src="figuras/nadp_full.png" style="width: 160mm;" alt="NADP, full day">
+    <figcaption>Figure 9. IAS difference between 3000 and 800 ft with the 15 kt threshold, and IAS at 800 ft against IAS at 3000 ft, full day.</figcaption>
+  </figure>
+  <h3>5.4 Altitude and IAS over the threshold</h3>
+  <table class=""><thead><tr><th>Runway</th><th>Departures</th><th>Inside the polygon</th><th>Median (ft)</th><th>P95 (ft)</th><th>P99 (ft)</th><th>Mean (ft)</th><th>Never inside</th><th>Mean 1 s samples inside</th><th>Median IAS (kt)</th></tr></thead><tr><td>RWY 24L</td><td>497</td><td>490</td><td>366.2</td><td>632.0</td><td>752.9</td><td>382.8</td><td>7 (1.4 %)</td><td>4.3</td><td>162</td></tr><tr><td>RWY 06R</td><td>27</td><td>27</td><td>397.5</td><td>694.3</td><td>1,086.0</td><td>460.7</td><td>0 (0.0 %)</td><td>3.8</td><td>161</td></tr></table>
+
+  <p class="leyenda-tabla">Table 19. Altitude over the threshold (DER) of each runway, full day, as in the table of the assignment, with the statistics of the geographic filter and the median IAS.</p>
+  <p><b>490 of the 497 departures of 24L pass through the THR polygon and 7 (1.4 %) never enter it</b> (SWT220, SWT7TN, NJE838T, BTX6F, VLG6516, N71Z and GES561J): they cross the DER line between 74 and 141 m from the axis, so they do not fly over the threshold. On 06R the 27 departures enter (0.0 %). There are 4.3 samples of 1 s inside on average on 24L and 3.8 on 06R. The median altitude is 366 ft on 24L and 398 ft on 06R, and the median IAS 162 and 161 kt.</p>
+  <figure>
+    <img src="figuras/thrmap_full.png" style="width: 150mm;" alt="THR polygon of RWY 24L and samples taken, full day">
+    <figcaption>Figure 10. THR polygon of RWY 24L (60 m on each side of the axis, 150 m before and after the DER, with the DER line across) and the 1 s sample taken for each departure (green inside, red never inside), full day.</figcaption>
+  </figure>
+  <figure>
+    <img src="figuras/thr_full.png" style="width: 150mm;" alt="Altitude and IAS over the threshold, 24L, full day">
+    <figcaption>Figure 11. Altitude (steps of 80 ft) and IAS (steps of 5 kt) over the threshold of RWY 24L, full day.</figcaption>
+  </figure>
+  <p>By SID, for the SIDs with more than 10 departures on 24L, the median altitude over the threshold goes from 285 ft (LOBAR) to 424 ft (DUNES).</p>
+  <table class="compacta lista entera"><thead><tr><th rowspan="2">SID</th><th colspan="3">RWY 24L</th><th colspan="3">RWY 06R</th></tr><tr><th>Departures</th><th>Median (ft)</th><th>P95 (ft)</th><th>Departures</th><th>Median (ft)</th><th>P95 (ft)</th></tr></thead><tr><td>AGENA</td><td>54</td><td>389</td><td>560</td><td>4</td><td>434</td><td>527</td></tr><tr><td>DALIN</td><td>28</td><td>398</td><td>590</td><td>5</td><td>606</td><td>686</td></tr><tr><td>DIPES</td><td>67</td><td>352</td><td>549</td><td>3</td><td>422</td><td>595</td></tr><tr><td>DUNES</td><td>12</td><td>424</td><td>731</td><td>1</td><td>341</td><td>341</td></tr><tr><td>DUQQI</td><td>1</td><td>298</td><td>298</td><td>-</td><td>-</td><td>-</td></tr><tr><td>GRAUS</td><td>15</td><td>365</td><td>701</td><td>1</td><td>397</td><td>397</td></tr><tr><td>LARPA</td><td>56</td><td>353</td><td>698</td><td>2</td><td>388</td><td>404</td></tr><tr><td>LEBL1W</td><td>2</td><td>190</td><td>246</td><td>-</td><td>-</td><td>-</td></tr><tr><td>LOBAR</td><td>21</td><td>285</td><td>442</td><td>1</td><td>493</td><td>493</td></tr><tr><td>LOTOS</td><td>51</td><td>352</td><td>543</td><td>3</td><td>228</td><td>1123</td></tr><tr><td>MOPAS</td><td>1</td><td>624</td><td>624</td><td>-</td><td>-</td><td>-</td></tr><tr><td>NATPI</td><td>61</td><td>358</td><td>703</td><td>2</td><td>381</td><td>394</td></tr><tr><td>OLOXO</td><td>79</td><td>378</td><td>577</td><td>3</td><td>487</td><td>667</td></tr><tr><td>SENIA</td><td>42</td><td>404</td><td>651</td><td>2</td><td>404</td><td>466</td></tr></table>
+  <p class="leyenda-tabla">Table 20. Altitude over the threshold by SID (name without number and letter; a SID that is not one of the 16 known names keeps its full name, like LEBL1W, written in two plans), departures inside the polygon, full day.</p>
+  <p>By airline, Ryanair flies over the 24L threshold lower than the others (median 264 ft, 72 departures) and Vueling at 384 ft (193 departures); the IAS changes less (median 154 to 166 kt):</p>
+<table class="compacta entera"><thead><tr><th>Runway &middot; company</th><th>Departures</th><th>Altitude median (ft)</th><th>Altitude P95 (ft)</th><th>Altitude mean (ft)</th><th>IAS median (kt)</th><th>IAS P95 (kt)</th><th>IAS mean (kt)</th></tr></thead><tr><td>24L &middot; VLG</td><td>193</td><td>384</td><td>612</td><td>412</td><td>161</td><td>169</td><td>161</td></tr><tr><td>24L &middot; RYR</td><td>72</td><td>264</td><td>439</td><td>270</td><td>164</td><td>171</td><td>165</td></tr><tr><td>24L &middot; IBE</td><td>14</td><td>481</td><td>657</td><td>468</td><td>158</td><td>166</td><td>157</td></tr><tr><td>24L &middot; EJU</td><td>13</td><td>392</td><td>449</td><td>388</td><td>157</td><td>161</td><td>157</td></tr><tr><td>24L &middot; DLH</td><td>12</td><td>492</td><td>637</td><td>474</td><td>154</td><td>169</td><td>156</td></tr><tr><td>06R &middot; RYR</td><td>11</td><td>341</td><td>450</td><td>335</td><td>164</td><td>170</td><td>163</td></tr><tr><td>24L &middot; WMT</td><td>10</td><td>417</td><td>490</td><td>390</td><td>163</td><td>172</td><td>164</td></tr><tr><td>24L &middot; EWG</td><td>9</td><td>478</td><td>524</td><td>423</td><td>156</td><td>163</td><td>156</td></tr><tr><td>24L &middot; WZZ</td><td>9</td><td>352</td><td>436</td><td>346</td><td>166</td><td>176</td><td>167</td></tr><tr><td>06R &middot; VLG</td><td>8</td><td>458</td><td>665</td><td>492</td><td>162</td><td>168</td><td>162</td></tr><tr><td>Others</td><td>166</td><td>357</td><td>696</td><td>393</td><td>162</td><td>176</td><td>161</td></tr></table>
+  <p class="leyenda-tabla">Table 21. Altitude and IAS over the threshold by runway and airline, full day: the 10 groups with most departures and the rest in Others.</p>
+</section>
+
+<!-- ============================== 6 ============================== -->
+<section class="pagina">
+  <h2>6. Results 04:00-08:00</h2>
+  <p>120 departures: 94 by RWY 24L and 26 by RWY 06R, all of them with radar detections (5,600 detections associated). 9 departures have an estimated altitude.</p>
+  <h3>6.1 Separations</h3>
+  <p>119 pairs of consecutive departures: 93 24L &rarr; 24L, 25 06R &rarr; 06R and 1 between runways (VLG365N 06R &rarr; VLG3YR 24L, 518 s apart). 101 were measured in the TWR zone; in the other 18 the leader had already left the zone. The wake minimum applies to 4 pairs (Heavy &rarr; Medium). The median distance at the TWR detection is 5.18 NM, the median minimum distance in TMA 5.13 NM and the median time between departures 95 s.</p>
+  <table class=""><thead><tr><th>Minimum</th><th>TWR infringements</th><th>TWR operational losses</th><th>TMA infringements</th><th>TMA operational losses</th></tr></thead><tr><td>Radar 3 NM</td><td>0 of 119 (0.0 %)</td><td>0 of 119 (0.0 %)</td><td>0 of 119 (0.0 %)</td><td>0 of 119 (0.0 %)</td></tr><tr><td>Wake</td><td>0 of 119 (0.0 %)</td><td>0 of 119 (0.0 %)</td><td>0 of 119 (0.0 %)</td><td>0 of 119 (0.0 %)</td></tr><tr><td>LoA</td><td>7 of 119 (5.9 %)</td><td>n/a</td><td>n/a</td><td>n/a</td></tr></table>
+
+  <p class="leyenda-tabla">Table 22. Infringements and operational losses, 04:00-08:00 (all pairs).</p>
+  <p>There is no infringement of the radar or wake minimums. The closest distance is 3.27 NM in TWR (VLG6FZ &rarr; VLG9VG) and 3.13 NM in TMA (WMT182 &rarr; NJE838T). <b>7 pairs (5.9 %) infringe the LoA</b>, all on 24L and all with the same SID (6 R &rarr; R with 5 NM, 1 R &rarr; LP with 5 NM):</p>
+  <table class="compacta entera"><thead><tr><th>Leader &rarr; follower</th><th>RWY</th><th>ATOT</th><th>Engine</th><th>Time (s)</th><th>TWR (NM)</th><th>TMA min (NM)</th><th>LoA minimum</th><th>Infringed</th></tr></thead><tr><td>BAW47C &rarr; VLG5RP</td><td>24L &rarr; 24L</td><td>06:00:21 / 06:02:02</td><td>R &rarr; R</td><td>101</td><td>4.29</td><td>3.35</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>DLH98Y &rarr; DLH97F</td><td>24L &rarr; 24L</td><td>06:05:39 / 06:07:05</td><td>R &rarr; R</td><td>86</td><td>4.81</td><td>4.89</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>DLH97F &rarr; THY1852</td><td>24L &rarr; 24L</td><td>06:07:05 / 06:08:30</td><td>R &rarr; R</td><td>85</td><td>4.78</td><td>4.92</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>NSZ3DA &rarr; VLG8VX</td><td>24L &rarr; 24L</td><td>06:13:13 / 06:14:39</td><td>R &rarr; R</td><td>86</td><td>4.69</td><td>4.78</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>VLG92CD &rarr; VLG2974</td><td>24L &rarr; 24L</td><td>06:33:09 / 06:34:25</td><td>R &rarr; R</td><td>76</td><td>4.29</td><td>4.40</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>WMT182 &rarr; NJE838T</td><td>24L &rarr; 24L</td><td>07:16:12 / 07:17:43</td><td>R &rarr; LP</td><td>91</td><td>3.83</td><td>3.13</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>WZZ17JZ &rarr; WZZ521</td><td>24L &rarr; 24L</td><td>07:50:45 / 07:52:11</td><td>R &rarr; R</td><td>86</td><td>4.36</td><td>4.48</td><td>5 NM (same)</td><td>LoA</td></tr></table>
+
+  <p class="leyenda-tabla">Table 23. Pairs with some infringement, 04:00-08:00.</p>
+  <p>Statistics of the distances: the 2 Heavy &rarr; Medium pairs measured are 7.38 NM apart on average at the TWR detection, against 5.16 NM for Medium &rarr; Medium, and the pairs with the same SID 5.71 NM against 5.02 NM with different SIDs.</p>
+  <table class="compacta lista entera"><thead><tr><th rowspan="2">Group</th><th colspan="7">Distance at the TWR detection (NM)</th><th colspan="7">Minimum distance in TMA (NM)</th></tr><tr><th>Pairs</th><th>Mean</th><th>Min</th><th>Max</th><th>P95</th><th>SD</th><th>Var</th><th>Pairs</th><th>Mean</th><th>Min</th><th>Max</th><th>P95</th><th>SD</th><th>Var</th></tr></thead><tr><td>All pairs</td><td>101</td><td>5.24</td><td>3.27</td><td>8.85</td><td>7.61</td><td>1.15</td><td>1.32</td><td>99</td><td>5.26</td><td>3.13</td><td>8.94</td><td>7.46</td><td>1.14</td><td>1.29</td></tr><tr><td>Wake Medium &rarr; Medium</td><td>96</td><td>5.16</td><td>3.27</td><td>8.85</td><td>6.83</td><td>1.08</td><td>1.17</td><td>94</td><td>5.17</td><td>3.13</td><td>8.94</td><td>6.86</td><td>1.07</td><td>1.15</td></tr><tr><td>Wake Heavy &rarr; Medium</td><td>2</td><td>7.38</td><td>6.59</td><td>8.17</td><td>8.09</td><td>1.12</td><td>1.25</td><td>2</td><td>7.47</td><td>6.65</td><td>8.29</td><td>8.21</td><td>1.16</td><td>1.35</td></tr><tr><td>Wake Medium &rarr; Heavy</td><td>3</td><td>6.49</td><td>5.10</td><td>8.15</td><td>7.96</td><td>1.54</td><td>2.38</td><td>3</td><td>6.45</td><td>5.22</td><td>7.79</td><td>7.64</td><td>1.29</td><td>1.66</td></tr><tr><td>Different SID</td><td>68</td><td>5.02</td><td>3.27</td><td>8.85</td><td>7.32</td><td>1.17</td><td>1.36</td><td>66</td><td>5.05</td><td>3.35</td><td>8.94</td><td>7.43</td><td>1.12</td><td>1.26</td></tr><tr><td>Same SID</td><td>33</td><td>5.71</td><td>3.83</td><td>8.17</td><td>7.26</td><td>0.97</td><td>0.93</td><td>33</td><td>5.67</td><td>3.13</td><td>8.29</td><td>7.23</td><td>1.06</td><td>1.13</td></tr></table>
+  <p class="leyenda-tabla">Table 24. Statistics of the distances, 04:00-08:00 (NM). SD: standard deviation; Var: variance (NM²).</p>
+  <figure>
+    <img src="figuras/sep_0408.png" style="width: 168mm;" alt="Distances and time between departures, 04:00-08:00">
+    <figcaption>Figure 12. Distance in the TWR and TMA zones and time between departures against TWR distance, 04:00-08:00.</figcaption>
+  </figure>
+</section>
+
+<!-- ============================== 6 (cont.) ============================== -->
+<section class="pagina">
+  <figure>
+    <img src="figuras/loa_0408.png" style="width: 160mm;" alt="LoA by engine class, 04:00-08:00">
+    <figcaption>Figure 13. LoA compliance by engine class and SID, 04:00-08:00.</figcaption>
+  </figure>
+  <h3>6.2 Start of the turn and radial 234 (24L)</h3>
+  <table class=""><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tr><td>24L departures</td><td>94</td></tr><tr><td>Start of turn found (RA / TTA / HDG)</td><td>94 (94 / 0 / 0)</td></tr><tr><td>Window 402-500 ft: early / in window / late</td><td>5 / 17 / 72 (5.3 / 18.1 / 76.6 %)</td></tr><tr><td>Started below 500 ft</td><td>22 of 94 (23.4 %)</td></tr><tr><td>Altitude at the start: median / P95 / P99 / mean</td><td>588.4 / 871.4 / 1,226.0 / 598.4 ft</td></tr><tr><td>Radial of DVOR BCN: min / median / max</td><td>217.2 / 225.6 / 229.8&deg;</td></tr><tr><td>Crossings of R-234</td><td>0</td></tr></table>
+
+  <p class="leyenda-tabla">Table 25. Start of the turn, 04:00-08:00.</p>
+  <p>All the starts of the turn are found with the roll angle. <b>Only 17 of the 94 (18.1 %) start the turn in the 402-500 ft window</b> of the SID chart; 5 (5.3 %) start before 402 ft (early) and 72 (76.6 %) at 500 ft or above (late). 22 (23.4 %) start below 500 ft; the median is 588.4 ft. Only SWT7TN starts below 200 ft (192 ft, a real early turn). No departure crosses R-234: they all turn to the south-west well before it (radials between 217.2° and 229.8°).</p>
+  <figure>
+    <img src="figuras/turnmap_0408.png" style="width: 160mm;" alt="Start of the turn, 04:00-08:00">
+    <figcaption>Figure 14. Start of the turn of the 24L departures (early, in window, late) and radial 234 of DVOR BCN, 04:00-08:00.</figcaption>
+  </figure>
+</section>
+
+<!-- ============================== 6 (cont.) ============================== -->
+<section class="pagina">
+  <figure>
+    <img src="figuras/turnhist_0408.png" style="width: 160mm;" alt="Altitude and radial at the start of the turn, 04:00-08:00">
+    <figcaption>Figure 15. Altitude and radial at the start of the turn, 04:00-08:00.</figcaption>
+  </figure>
+  <h3>6.3 NADP (24L)</h3>
+  <table class=""><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tr><td>24L departures</td><td>94</td></tr><tr><td>NADP 1 / NADP 2 / not classified (NA)</td><td>8 / 86 / 0</td></tr><tr><td>NADP 1 / NADP 2 (% of classified)</td><td>8.5 / 91.5 %</td></tr><tr><td>IAS at 800 ft: median</td><td>159 kt</td></tr><tr><td>IAS at 3000 ft: median</td><td>215 kt</td></tr><tr><td>Altitude taken for 800 / 3000 ft: median</td><td>824 / 3022 ft</td></tr><tr><td>IAS difference NADP 1: min / max</td><td>-6 / 3 kt</td></tr><tr><td>IAS difference NADP 2: median</td><td>59 kt</td></tr></table>
+
+  <p class="leyenda-tabla">Table 26. NADP, 04:00-08:00.</p>
+  <p>Almost every 24L departure flies <b>NADP 2</b> (86 of 94, 91.5 %). The 8 NADP 1 departures belong to 8 different airlines (DLH, BAW, THY, IBE, WMT, QTR, KLM, DAL), while the 53 departures of Vueling all fly NADP 2. The two groups are clearly separated: from −6 to 3 kt for NADP 1 and a median of 59 kt for NADP 2. By SID, the 8 NADP 1 departures are spread over 6 SIDs (3 of the 10 of DIPES1C):</p>
+  <table class="compacta entera"><thead><tr><th>SID</th><th>Departures</th><th>NADP 1</th><th>NADP 2</th><th>NA</th><th>NADP 1 (% of classified)</th></tr></thead><tr><td>OLOXO1C</td><td>15</td><td>1</td><td>14</td><td>0</td><td>6.7 %</td></tr><tr><td>AGENA1C</td><td>13</td><td>0</td><td>13</td><td>0</td><td>0.0 %</td></tr><tr><td>LOTOS1C</td><td>12</td><td>1</td><td>11</td><td>0</td><td>8.3 %</td></tr><tr><td>DIPES1C</td><td>10</td><td>3</td><td>7</td><td>0</td><td>30.0 %</td></tr><tr><td>LARPA1C</td><td>10</td><td>0</td><td>10</td><td>0</td><td>0.0 %</td></tr><tr><td>NATPI1C</td><td>10</td><td>1</td><td>9</td><td>0</td><td>10.0 %</td></tr><tr><td>DALIN1C</td><td>8</td><td>1</td><td>7</td><td>0</td><td>12.5 %</td></tr><tr><td>SENIA1C</td><td>7</td><td>0</td><td>7</td><td>0</td><td>0.0 %</td></tr><tr><td>LOBAR1C</td><td>4</td><td>1</td><td>3</td><td>0</td><td>25.0 %</td></tr><tr><td>GRAUS1C</td><td>3</td><td>0</td><td>3</td><td>0</td><td>0.0 %</td></tr><tr><td>Others</td><td>2</td><td>0</td><td>2</td><td>0</td><td>0.0 %</td></tr></table>
+  <p class="leyenda-tabla">Table 27. NADP by SID, 04:00-08:00: the 10 SIDs with most departures and the other 2 departures in Others.</p>
+  <figure>
+    <img src="figuras/nadp_0408.png" style="width: 160mm;" alt="NADP, 04:00-08:00">
+    <figcaption>Figure 16. IAS difference between 3000 and 800 ft with the 15 kt threshold, and IAS at 800 ft against IAS at 3000 ft, 04:00-08:00.</figcaption>
+  </figure>
+</section>
+
+<!-- ============================== 6 (cont.) ============================== -->
+<section class="pagina">
+  <h3>6.4 Altitude and IAS over the threshold</h3>
+  <table class=""><thead><tr><th>Runway</th><th>Departures</th><th>Inside the polygon</th><th>Median (ft)</th><th>P95 (ft)</th><th>P99 (ft)</th><th>Mean (ft)</th><th>Never inside</th><th>Mean 1 s samples inside</th><th>Median IAS (kt)</th></tr></thead><tr><td>RWY 24L</td><td>94</td><td>91</td><td>382.8</td><td>640.4</td><td>726.8</td><td>405.2</td><td>3 (3.2 %)</td><td>4.4</td><td>161</td></tr><tr><td>RWY 06R</td><td>26</td><td>26</td><td>401.6</td><td>694.8</td><td>1,091.2</td><td>465.5</td><td>0 (0.0 %)</td><td>3.8</td><td>160</td></tr></table>
+
+  <p class="leyenda-tabla">Table 28. Altitude over the threshold (DER) of each runway, 04:00-08:00, with the statistics of the geographic filter and the median IAS.</p>
+  <p>91 of the 94 departures of 24L pass through the THR polygon and 3 (3.2 %) never enter it (SWT7TN, NJE838T and BTX6F, which cross the DER line 130 to 140 m from the axis); on 06R the 26 enter. There are 4.4 samples of 1 s inside on average on 24L and 3.8 on 06R. On 24L the median altitude is 383 ft and on 06R 402 ft, with a median IAS of 161 and 160 kt. The P99 of 06R (1,091 ft) is pulled up by one departure that passes at 1,223 ft; the next one passes at 698 ft.</p>
+  <figure>
+    <img src="figuras/thr_0408.png" style="width: 160mm;" alt="Altitude and IAS over the threshold, 24L, 04:00-08:00">
+    <figcaption>Figure 17. Altitude and IAS over the threshold of RWY 24L, 04:00-08:00.</figcaption>
+  </figure>
+  <p>By SID, the median altitude over the 24L threshold is between 350 ft (LOBAR) and 433 ft (DUNES).</p>
+  <table class="compacta lista entera"><thead><tr><th rowspan="2">SID</th><th colspan="3">RWY 24L</th><th colspan="3">RWY 06R</th></tr><tr><th>Departures</th><th>Median (ft)</th><th>P95 (ft)</th><th>Departures</th><th>Median (ft)</th><th>P95 (ft)</th></tr></thead><tr><td>AGENA</td><td>13</td><td>422</td><td>529</td><td>4</td><td>434</td><td>527</td></tr><tr><td>DALIN</td><td>7</td><td>426</td><td>695</td><td>5</td><td>606</td><td>686</td></tr><tr><td>DIPES</td><td>9</td><td>372</td><td>548</td><td>3</td><td>422</td><td>595</td></tr><tr><td>DUNES</td><td>2</td><td>433</td><td>442</td><td>1</td><td>341</td><td>341</td></tr><tr><td>GRAUS</td><td>3</td><td>365</td><td>396</td><td>1</td><td>397</td><td>397</td></tr><tr><td>LARPA</td><td>9</td><td>418</td><td>626</td><td>2</td><td>388</td><td>404</td></tr><tr><td>LOBAR</td><td>4</td><td>350</td><td>432</td><td>1</td><td>493</td><td>493</td></tr><tr><td>LOTOS</td><td>12</td><td>363</td><td>543</td><td>3</td><td>228</td><td>1123</td></tr><tr><td>NATPI</td><td>10</td><td>400</td><td>696</td><td>2</td><td>381</td><td>394</td></tr><tr><td>OLOXO</td><td>15</td><td>419</td><td>546</td><td>3</td><td>487</td><td>667</td></tr><tr><td>SENIA</td><td>7</td><td>398</td><td>663</td><td>1</td><td>472</td><td>472</td></tr></table>
+  <p class="leyenda-tabla">Table 29. Altitude over the threshold by SID, departures inside the polygon, 04:00-08:00.</p>
+</section>
+
+<!-- ============================== 7 ============================== -->
+<section class="pagina">
+  <h2>7. Comparison of both periods</h2>
+  <table class="partible">
+    <thead><tr><th>Parameter</th><th>Full day</th><th>04:00-08:00</th></tr></thead>
+    <tr><td>Departures (24L / 06R)</td><td>524 (497 / 27)</td><td>120 (94 / 26)</td></tr>
+    <tr><td>Pairs analysed (between runways) / measured in TWR</td><td>523 (2) / 407</td><td>119 (1) / 101</td></tr>
+    <tr><td>Pairs where the wake minimum applies</td><td>40</td><td>4</td></tr>
+    <tr><td>Radar infringements TWR / TMA</td><td>2 / 3</td><td>0 / 0</td></tr>
+    <tr><td>Wake infringements</td><td>2 (time)</td><td>0</td></tr>
+    <tr><td>Operational losses</td><td>0</td><td>0</td></tr>
+    <tr><td>LoA infringements</td><td>48 (9.2 %)</td><td>7 (5.9 %)</td></tr>
+    <tr><td>Closest distance</td><td>2.73 NM (TWR)</td><td>3.13 NM (TMA)</td></tr>
+    <tr><td>Turns in the 402-500 ft window</td><td>64 of 496 (12.9 %)</td><td>17 of 94 (18.1 %)</td></tr>
+    <tr><td>Turns early / in window / late</td><td>25 / 64 / 407</td><td>5 / 17 / 72</td></tr>
+    <tr><td>Turns started below 500 ft</td><td>89 of 496 (17.9 %)</td><td>22 of 94 (23.4 %)</td></tr>
+    <tr><td>Median altitude at the start of the turn</td><td>612.7 ft</td><td>588.4 ft</td></tr>
+    <tr><td>R-234 crossings</td><td>0</td><td>0</td></tr>
+    <tr><td>NADP 1 / NADP 2</td><td>19.8 / 80.2 %</td><td>8.5 / 91.5 %</td></tr>
+    <tr><td>Inside the THR polygon 24L / 06R</td><td>490 of 497 / 27 of 27</td><td>91 of 94 / 26 of 26</td></tr>
+    <tr><td>Never inside the THR polygon 24L / 06R</td><td>1.4 / 0.0 %</td><td>3.2 / 0.0 %</td></tr>
+    <tr><td>Median altitude over the threshold 24L / 06R</td><td>366 / 398 ft</td><td>383 / 402 ft</td></tr>
+    <tr><td>Median IAS over the threshold 24L / 06R</td><td>162 / 161 kt</td><td>161 / 160 kt</td></tr>
+  </table>
+  <p class="leyenda-tabla">Table 30. Main results of both periods.</p>
+  <ul>
+    <li><b>Traffic mix.</b> Over the day there are 86 airlines and 36 Heavy, 4 Light and 1 Super Heavy departures; in 04:00-08:00 almost all the traffic is Medium (116 of 120, plus 4 Heavy) and half of it is Vueling (61 departures). That is why the wake minimum applies to 40 pairs of the day but only to 4 of 04:00-08:00, and why the only wake infringements (two Heavy &rarr; Medium pairs 3-4 s short of the 2 min) are outside 04:00-08:00.</li>
+    <li><b>Separations.</b> The departure rate is similar (22 to 39 departures per hour from 04:00 to 20:00), but the full day has many more pairs, so the rare cases appear: the radar infringements (at 09:20, 11:32 and 15:08) and the closest distance (2.73 NM, against 3.13 NM in 04:00-08:00). The LoA infringements, mostly R &rarr; R with the same SID and 5 NM, are 9.2 % of the pairs of the day and 5.9 % in 04:00-08:00; none of the infringements is an operational loss.</li>
+    <li><b>NADP.</b> Vueling always flies NADP 2 and is only 39 % of the departures of the day but 51 % of those of 04:00-08:00, so the share of NADP 1 is 19.8 % in the full day and only 8.5 % in 04:00-08:00. With more departures, some IAS differences fall between the two groups, which is why the 15 kt threshold needed the sensitivity table.</li>
+    <li><b>Start of the turn and threshold.</b> The results are similar: almost the same median IAS, a few feet of difference in the medians and few turns in the 402-500 ft window in both periods (12.9 % against 18.1 %): most of them start late, at 500 ft or above (82.1 % and 76.6 %), and about 5 % early, below 402 ft. No departure crosses R-234 in either period. A few 24L departures never enter the THR polygon (1.4 % of the day and 3.2 % of 04:00-08:00, the same 3 aircraft plus 4 more later in the day), and none of 06R.</li>
+  </ul>
+</section>
+
+<!-- ============================== 8 ============================== -->
+<section class="pagina">
+  <h2>8. Limitations and data anomalies</h2>
+  <h3>8.1 Limitations</h3>
+  <ul>
+    <li><b>Update rate.</b> Position, heading, IAS, IVV and altitude arrive every 4 s (one antenna turn); roll angle, true track angle and ground speed every 16 s. The 1 s samples are interpolated between detections, so all the times, positions and altitudes between two detections are approximations. The start of the turn is detected when the roll angle of a 16 s sample passes 3°, and then refined with the heading and placed to the second: it depends on the heading threshold (section 4.1), and the real start of the roll can be a little earlier, so <b>the altitude of the start of the turn is an upper bound</b>.</li>
+    <li><b>Altitude limit.</b> Only detections up to 6000 ft and inside the geographic window are available: the TMA zone of a pair ends when the leader leaves them, and a pair whose leader has already left at the TWR detection is not measured (it counts as compliant).</li>
+    <li><b>Missing data items.</b> When a flight does not send a data item the methods use the next valid value or the next method (section 8.2).</li>
+    <li><b>Estimated altitudes.</b> The QNH of the airport is the same for all aircraft, so the error of the 12 estimated altitudes is small, but for SWT220 and RYR82GJ the QNH comes from 39 and 17 minutes before their take-off.</li>
+    <li><b>Flight plan data.</b> The SID of 295 plans is deduced (289 from the name in the route, 3 from the BLxxx waypoints and 3 as the most frequent of the runway; column SID_METHOD); the wake category and the engine class come from the plan and the course table, not from the aircraft.</li>
+    <li><b>Projection.</b> The distances are 2D in the stereographic plane, without the altitude. Near LEBL the error of the projection is negligible for separations of a few NM.</li>
+  </ul>
+  <h3>8.2 Data anomalies</h3>
+  <p>Anomalies found in the data of the test day, each one checked in the .ast files, the radar CSV files or the results:</p>
+  <ul>
+    <li><b>SWT220 sends no BDS 5.0 or 6.0.</b> Its messages in <code>P3_00h_04h.ast</code> only carry the registers BDS 1.0 and 1.7, and very few times: it has no IAS, roll angle, track angle or heading, so it has no NADP, no start of the turn and no IAS over the threshold.</li>
+    <li><b>Records of the next day.</b> <code>P3_20h_00h.ast</code> ends with 93 records of 00:00:01-00:00:59 UTC of the next day, kept at 24:00:01-24:00:59 (NEXT_DAY_RECORDS). 31 pass the filters (RYR56YL, RYR6851, TAP1040); none is a departure of the list.</li>
+    <li><b>Overlap of the files.</b> Each file ends about one minute after the hour at which the next one starts, and those messages are in both: 598 repeated messages after the filters, removed during the decoding.</li>
+    <li><b>Aircraft that never send the callsign.</b> 6,059 messages have no callsign (I048/240); 5,352 of them have no Mode S address either. The address 3422D8 never sends a callsign in its 685 messages. 22 detections of departures are completed with the TA.</li>
+    <li><b>Mode 3/A code 1000.</b> VLG1510 got a detection of another aircraft at 04:19:09.203 (no callsign, address or BDS, FL 7, 11 NM away over Badalona, radar track 707 against its 818) through the Mode 3/A code 1000, the Mode S conspicuity code that many aircraft send at once. The same happened to BCS4GC at 20:55:33. With the same code and track number (section 3.2) they are no longer assigned.</li>
+    <li><b>Departures that never send a non-standard BP.</b> 12 departures (KLM73T, RYR2VR, RYR73JP, RYR81RY, RYR82GJ, SWT220, TES231, TVF32ER, VLG1510, VLG365N, VLG3YR, VLG911N) never send a barometric pressure setting different from the standard one, so the decoder cannot correct their altitude: the QNH of the other aircraft is used.</li>
+    <li><b>Departures without roll angle.</b> TES231 and EVE881 never send the roll angle; their start of the turn is found with the true track angle.</li>
+    <li><b>Contingency SID LEBL1W.</b> EVE881 and IBE26TT have the SID LEBL1W in their plan, which is not in the SID charts nor in the same-SID tables: it is kept as written (different SID for the LoA).</li>
+    <li><b>Same callsign twice in the day.</b> CSDHX departs twice from 24L (08:26:44 by LARPA1C and 14:13:13 by NATPI1C); each plan only takes the detections from its ATOT − 2 min to + 30 min, so they are not mixed.</li>
+    <li><b>Lost detections.</b> Some departures miss several antenna turns: RAM965Y has a gap of 76 s, VLG5TU of 68 s, KLM48J of 20 s during the climb, so its first sample at or above 800 ft is at 1,653 ft, and VLG234R of 20 s during its first turn, which is found with the gap case of the start of the turn (section 5.2). RYR6QP misses two detections before 11:20:01.734 (12 s), and that detection has no IAS or IVV.</li>
+    <li><b>ATOT and first detection.</b> The ATOT is the time at which the flight plan is activated: the first radar detection of each departure arrives 12 to 95 s before it (19 s on average).</li>
+  </ul>
+</section>
+
+<!-- ============================== 9 ============================== -->
+<section class="pagina">
+  <h2>9. Software</h2>
+  <h3>9.1 Structure of the code</h3>
+  <table class="partible">
+    <thead><tr><th style="width: 52mm;">File or folder</th><th>Content</th></tr></thead>
+    <tr><td><code>lanzador.py</code></td><td>Program of the executable: a small window (tkinter) to choose the folder of the .ast files, run the analysis with a progress bar and open the dashboard.</td></tr>
+    <tr><td><code>main.py</code></td><td>Decodes the .ast files (if given), loads the data once and computes each period: association, projection, estimated altitude and the four analyses; writes the result files and a summary on screen.</td></tr>
+    <tr><td><code>decodificador/</code></td><td>The modules of our Project 2 decoder that are needed for CAT048: <code>lector</code>, <code>decodificar</code>, <code>cat048</code>, <code>bds</code>, <code>qnh</code>, <code>geo</code> (GeoUtils), <code>filtros</code> and <code>exportar_csv</code>.</td></tr>
+    <tr><td><code>funciones/</code></td><td>One module per step: <code>asterix</code> (decoding of the six files as a continuous stream, filters, duplicates and <code>decoding_summary.csv</code>), <code>carga</code>, <code>planes</code>, <code>radar</code>, <code>altitud</code>, <code>interpolacion</code> (1 s samples), <code>umbral</code>, <code>nadp</code>, <code>viraje</code>, <code>separaciones</code> and <code>utilidades</code>.</td></tr>
+    <tr><td><code>dashboard/</code></td><td>The Dash application: <code>app.py</code> (layout and callbacks), <code>datos.py</code> (reading and filters), <code>graficos.py</code> (Plotly figures), <code>estilo.py</code> (colours and sizes) and one file per page in <code>paginas/</code>.</td></tr>
+    <tr><td><code>datos/</code>, <code>resultados/</code></td><td>Input data (the six radar CSV files decoded by the program and the four Excel files) and result files of each period.</td></tr>
+    <tr><td><code>crear_exe.bat</code>, <code>crear_manual.bat</code>, <code>crear_memoria.bat</code></td><td>Build the executable, the user manual, this report and the software flow diagram (<code>flujo/software_flow.html</code>).</td></tr>
+  </table>
+  <p>The code is in Spanish (names, comments and docstrings), and the results, the dashboard, the README and the documents are in English. The CSV files use <code>;</code> as separator and the decimal comma, like the CSV of Project 2. Figure 18 shows the path of the data through the code, with the file and the function of each step; the full-size version is <code>report/Software_flow_P3.pdf</code>.</p>
+  <figure>
+    <img src="figuras/software_flow.png" style="width: 100%;" alt="Software flow diagram">
+    <figcaption>Figure 18. Software flow: from the .ast files to the dashboard, with the files and functions of each step.</figcaption>
+  </figure>
+  <h3>9.2 Dashboard</h3>
+  <p>The dashboard has a period selector (the full day, selected at the start, or any of the six 4-hour slots, so the slots not detailed in this report can be seen there too), a filters panel (runway, ATOT time range, airline, aircraft type, wake category and SID) that applies to every page, and seven tabs:</p>
+  <ul>
+    <li><b>Overview:</b> the main indicators of every analysis, the pairs that comply with each minimum, the map of all the trajectories and the infringements by type.</li>
+    <li><b>Separations:</b> summary table, pairs that comply with each minimum, distance histograms, LoA by engine class, statistics of the distances (mean, minimum, maximum, P95, standard deviation and variance) grouped by wake pair, same or different SID, airline, aircraft type, SID pair or runways, the table of pairs and the detail of the pair clicked.</li>
+    <li><b>Turn 24L:</b> map of the starts of the turn (early, in window, late) with DVOR BCN and R-234, altitude histogram with the 402 and 500 ft lines, radial histogram, altitude by SID and the sensitivity table.</li>
+    <li><b>NADP 24L:</b> IAS difference with the threshold, IAS at 800 against 3000 ft, NADP by airline, aircraft type and SID and the sensitivity table.</li>
+    <li><b>Threshold:</b> the statistics table of both runways (with the number and percentage outside the filter), histograms, altitude by SID, the statistics grouped by SID, airline or aircraft type and a close-up map of each runway with the THR polygon and the sample taken for each departure.</li>
+    <li><b>Flight explorer:</b> all the data of one departure, its map with the key points and its altitude and IAS profiles.</li>
+    <li><b>Methodology:</b> how each parameter is computed, the corners of the THR polygon and the table of the decoding of each .ast file.</li>
+  </ul>
+  <figure>
+    <img src="figuras/overview.png" style="width: 150mm;" alt="Overview tab of the dashboard">
+    <figcaption>Figure 19. The Overview tab of the dashboard, full day.</figcaption>
+  </figure>
+  <h3>9.3 Executable and user manual</h3>
+  <p><b>LEBLDeparturesAnalysis.exe</b> (70 MB) works on its own on any Windows computer, without Python: the radar CSV files, the Excel files and the dashboard style sheet are inside it. It opens a small window that uses the folder <code>Asterix files - Radar data</code> if it is next to it; if it is not, the window says &ldquo;No folder selected&rdquo; and that the radar data included in the program will be used (another folder can be chosen). With <b>Run analysis</b> it decodes the .ast files of that folder (about one minute for the six files of the test day) or, if there are none, uses the radar CSV files it carries, which were decoded with this same software; then it computes every period (the full day and the six 4-hour slots) and writes the result files in a <code>results</code> folder next to it. <b>Open dashboard</b> opens the dashboard in the browser, and closing the window stops everything. It is built again with <code>crear_exe.bat</code>.</p>
+  <p>The <b>user manual</b> (<code>User_Manual.pdf</code>, 23 pages) explains, step by step and with numbered screenshots, how to open the executable, every page of the dashboard, the tables, the result files and what to do if something fails.</p>
+
+  <h2>10. Conclusions</h2>
+  <ul>
+    <li>The six radar files of the test day are decoded inside the program with our Project 2 decoder as a continuous stream (about 1 minute, 140,072 messages kept, with the 93 records after midnight at 24:00:xx), so no corrected altitude is lost at the change of file. Every departure of 24L and 06R of the day (524) has radar data and a SID, and only 12 need an estimated altitude.</li>
+    <li><b>Separations:</b> 523 pairs of consecutive departures in the full day, 2 of them between different runways. There is no operational loss of separation in the whole day. The radar minimum is infringed in 2 pairs in TWR and 3 in TMA, always with more than 1000 ft of vertical separation; the closest distance is 2.73 NM (TVF42PY &rarr; VLG6504). The wake minimum is infringed by time in 2 Heavy &rarr; Medium pairs, by 3 and 4 s. The LoA is the most infringed minimum: 9.2 % of the pairs in the full day and 5.9 % in 04:00-08:00, almost always R &rarr; R departures with the same SID and less than 5 NM.</li>
+    <li><b>Start of the turn:</b> only 12.9 % (full day) and 18.1 % (04:00-08:00) of the 24L departures start the turn in the 402-500 ft window of the SID chart; 5.0 % and 5.3 % turn before 402 ft and most of them (82.1 % and 76.6 %) at 500 ft or above. The median is 613 ft in the full day and 588 ft in 04:00-08:00. No departure crosses radial 234 of DVOR BCN.</li>
+    <li><b>NADP:</b> most 24L departures fly NADP 2 (80.2 % in the full day and 91.5 % in 04:00-08:00). Vueling, the main operator, always flies NADP 2; by SID, the share of NADP 1 in the full day goes from 10 % (DALIN1C) to 57 % (LOBAR1C).</li>
+    <li><b>Threshold:</b> with a polygon of 60 m on each side of the axis, 1.4 % of the 24L departures of the day (3.2 % in 04:00-08:00) never fly over the threshold, and none of 06R. The median altitude over the DER is 366 ft on 24L and 398 ft on 06R in the full day (383 and 402 ft in 04:00-08:00) and the median IAS 162 and 161 kt (161 and 160 kt). By SID, the median over the 24L threshold goes from 285 to 424 ft.</li>
+    <li><b>Data:</b> the radar data of the test day has some anomalies (section 8.2): a departure without BDS 5.0 and 6.0, records of the next day, repeated messages at the change of file, aircraft without callsign or non-standard BP and lost detections. Each one is handled so that no departure is left out of the analyses.</li>
+    <li>The results, the dashboard, the executable and the user manual let anyone repeat the analysis, from the .ast files to the charts, and look at any departure or pair of the day.</li>
+  </ul>
+
+  <h3>10.1 Overall and personal assessment</h3>
+  <p>Overall we are happy with the result: all the parameters of the assignment are computed for the full day and for 04:00-08:00 from our own decoding of the ASTERIX files, and the dashboard lets us check any departure or pair of the day. The project took much more time than Project 2. The hardest part was not the formulas but the data: the QNH that was lost when changing file, the flights without callsign or without SID, and above all the start of the turn, because the roll angle and the track angle only arrive every 16 s and we had to try several rules until the points made sense on Google Earth. The NADP and the threshold were easier once the 1 s interpolation worked.</p>
+  <p>On the personal side, the project helped us see how the SIDs, the wake and LoA minimums and the NADP procedures look in real traffic, and how much the results depend on the criteria that are chosen, which is why we added the sensitivity tables. With more time we would study the 06R departures in more detail (only 27 in the day) and limit the interpolation across long gaps in the data. We organised the work with our Trello board (<code>report/Planning.pdf</code>).</p>
+</section>
+
+<!-- ============================== 11 ============================== -->
+<section class="pagina">
+  <h2>11. Evaluation criteria and where they are covered</h2>
+  <p>Table 31 follows the evaluation template of the project: for each criterion, the section, table, figure or file of the delivery where it can be checked. The points are those of the template.</p>
+  <table class="compacta entera">
+    <thead><tr><th style="width: 30mm;">Block (points)</th><th style="width: 62mm;">Criterion</th><th>Where it is covered</th></tr></thead>
+    <tr><td><b>Software quality</b> (0.75)</td><td>Robust, easy to extend, low memory, easy to use</td><td>Executable with a window and a progress bar, works without .ast files (section 9.3); one module per step (9.1); decoding file by file, about 60 MB (2.1); user manual.</td></tr>
+    <tr><td rowspan="9"><b>Data</b> (2.5)</td><td>Decoding of the ASTERIX files and the filters</td><td><code>funciones/asterix.py</code> with the Project 2 decoder; Table 1 (section 2.1); steps a)-c) of Table 3.</td></tr>
+    <tr><td>Corrected altitude below 6000 ft</td><td>QNH correction of the decoder and estimated QNH for 12 departures (3.2, 8.2).</td></tr>
+    <tr><td>Stereographic projection (GeoUtils)</td><td><code>radar.calcular_xy</code> with <code>decodificador/geo.py</code> (3.2).</td></tr>
+    <tr><td>Flight plans related to the radar data</td><td>Callsign, ATOT &minus; 2 / + 30 min, SID of every plan (3.2).</td></tr>
+    <tr><td>Data filtered for the separations</td><td>Pairs of both runways, TWR and TMA zones (3.3).</td></tr>
+    <tr><td>Wake (distance and time) and LoA tables</td><td>Tables of section 3.3 and <code>separaciones.py</code>.</td></tr>
+    <tr><td>Geographic filter of the THR of 06R and 24L</td><td>THR polygon of each runway (3.6, Table 6, Figure 10).</td></tr>
+    <tr><td>Interpolation to 1 s</td><td><code>funciones/interpolacion.py</code>, used by the threshold, NADP and the turn (3.2).</td></tr>
+    <tr><td>Start of the turn; IAS at two altitudes and NADP</td><td>Sections 3.4, 3.5 and 4.1 (sensitivity).</td></tr>
+    <tr><td rowspan="4"><b>Results</b> (3.75)</td><td>Radar, wake and LoA separations and operational losses</td><td>Sections 5.1 and 6.1, Annex A.</td></tr>
+    <tr><td>Statistics: mean, variance, standard deviation, P95, min, max</td><td>Statistics tables of sections 5 and 6 and the dashboard.</td></tr>
+    <tr><td>Charts by groups; turn; NADP; THR</td><td>Figures of sections 5 and 6; groupings in the dashboard (9.2).</td></tr>
+    <tr><td>% of departures that turn before the filter</td><td>Threshold tables, column never inside: 24L 1.4 % (full day) and 3.2 % (04:00-08:00), 06R 0 % (5.4, 6.4).</td></tr>
+    <tr><td rowspan="2"><b>Extra</b> (1)</td><td>Full day (24 h)</td><td>Section 5 and the seven periods of the dashboard.</td></tr>
+    <tr><td>Form with the results</td><td><code>report/Formulario_P3_G02.ods</code>.</td></tr>
+    <tr><td rowspan="4"><b>Documentation</b> (2)</td><td>Detailed report; software flow</td><td>This report; Figure 18 and <code>report/Software_flow_P3.pdf</code>.</td></tr>
+    <tr><td>Dashboard; user manual</td><td>Section 9.2; <code>User_Manual.pdf</code>.</td></tr>
+    <tr><td>Planning board (Trello)</td><td>The Trello board of the group: <code>report/Planning.pdf</code>.</td></tr>
+    <tr><td>Overall and subjective assessment</td><td>Section 10.1.</td></tr>
+  </table>
+  <p class="leyenda-tabla">Table 31. Criteria of the evaluation template and the part of the project that covers each one.</p>
+</section>
+
+<!-- ============================== Annex A ============================== -->
+<section class="pagina">
+  <h2 class="nueva" style="margin-top: 0;">Annex A. Pairs with some infringement, full day</h2>
+  <p>The 50 pairs of consecutive departures with some infringement in the full day, in order of ATOT. TWR and TMA min are the distances of the pair; "same" / "diff." means same or different SID. The infringed minimums are in the last column.</p>
+  <table class="compacta lista"><thead><tr><th>Leader &rarr; follower</th><th>RWY</th><th>ATOT</th><th>Engine</th><th>Time (s)</th><th>TWR (NM)</th><th>TMA min (NM)</th><th>LoA minimum</th><th>Infringed</th></tr></thead><tr><td>BAW47C &rarr; VLG5RP</td><td>24L &rarr; 24L</td><td>06:00:21 / 06:02:02</td><td>R &rarr; R</td><td>101</td><td>4.29</td><td>3.35</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>DLH98Y &rarr; DLH97F</td><td>24L &rarr; 24L</td><td>06:05:39 / 06:07:05</td><td>R &rarr; R</td><td>86</td><td>4.81</td><td>4.89</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>DLH97F &rarr; THY1852</td><td>24L &rarr; 24L</td><td>06:07:05 / 06:08:30</td><td>R &rarr; R</td><td>85</td><td>4.78</td><td>4.92</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>NSZ3DA &rarr; VLG8VX</td><td>24L &rarr; 24L</td><td>06:13:13 / 06:14:39</td><td>R &rarr; R</td><td>86</td><td>4.69</td><td>4.78</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>VLG92CD &rarr; VLG2974</td><td>24L &rarr; 24L</td><td>06:33:09 / 06:34:25</td><td>R &rarr; R</td><td>76</td><td>4.29</td><td>4.40</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>WMT182 &rarr; NJE838T</td><td>24L &rarr; 24L</td><td>07:16:12 / 07:17:43</td><td>R &rarr; LP</td><td>91</td><td>3.83</td><td>3.13</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>WZZ17JZ &rarr; WZZ521</td><td>24L &rarr; 24L</td><td>07:50:45 / 07:52:11</td><td>R &rarr; R</td><td>86</td><td>4.36</td><td>4.48</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>EWG78ZW &rarr; VLG59VA</td><td>24L &rarr; 24L</td><td>08:04:14 / 08:05:40</td><td>R &rarr; R</td><td>86</td><td>4.39</td><td>4.51</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>RYR56MC &rarr; WZZ1053</td><td>24L &rarr; 24L</td><td>08:08:37 / 08:09:53</td><td>R &rarr; R</td><td>76</td><td>4.81</td><td>4.92</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>WZZ1053 &rarr; VLG751K</td><td>24L &rarr; 24L</td><td>08:09:53 / 08:11:24</td><td>R &rarr; R</td><td>91</td><td>4.27</td><td>4.34</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>RYR82LH &rarr; BAW473D</td><td>24L &rarr; 24L</td><td>08:51:34 / 08:52:50</td><td>R &rarr; R</td><td>76</td><td>4.10</td><td>4.17</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>MAC374N &rarr; VLG7LY</td><td>24L &rarr; 24L</td><td>09:18:47 / 09:19:57</td><td>R &rarr; R</td><td>70</td><td>2.95</td><td>2.96</td><td>5 NM (same)</td><td>radar TWR, radar TMA, LoA</td></tr><tr><td>EIN5WG &rarr; EZY96CA</td><td>24L &rarr; 24L</td><td>09:31:35 / 09:32:46</td><td>R &rarr; R</td><td>71</td><td>4.06</td><td>4.14</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>SAS4686 &rarr; EZY68YK</td><td>24L &rarr; 24L</td><td>09:38:45 / 09:40:01</td><td>R &rarr; R</td><td>76</td><td>3.56</td><td>3.64</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>EZY68YK &rarr; KLM1512</td><td>24L &rarr; 24L</td><td>09:40:01 / 09:41:32</td><td>R &rarr; R</td><td>91</td><td>4.24</td><td>4.32</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>VLG69EA &rarr; VLG62LR</td><td>24L &rarr; 24L</td><td>09:53:35 / 09:54:51</td><td>R &rarr; R</td><td>76</td><td>3.96</td><td>4.04</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>VLG3KG &rarr; RYR40ZB</td><td>24L &rarr; 24L</td><td>09:59:09 / 10:00:20</td><td>R &rarr; R</td><td>71</td><td>3.70</td><td>3.79</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>VLG17WR &rarr; RYR26KU</td><td>24L &rarr; 24L</td><td>10:24:47 / 10:25:58</td><td>R &rarr; R</td><td>71</td><td>4.10</td><td>4.23</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>BEL7MF &rarr; AAL193</td><td>24L &rarr; 24L</td><td>10:45:35 / 10:47:01</td><td>R &rarr; R</td><td>86</td><td>4.52</td><td>4.61</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>TVF42PY &rarr; VLG6504</td><td>24L &rarr; 24L</td><td>11:31:00 / 11:32:06</td><td>R &rarr; R</td><td>66</td><td>2.73</td><td>2.75</td><td>3 NM (diff.)</td><td>radar TWR, radar TMA, LoA</td></tr><tr><td>RYR12SD &rarr; ORO1042</td><td>24L &rarr; 24L</td><td>11:45:15 / 11:46:36</td><td>R &rarr; HP</td><td>81</td><td>4.46</td><td>4.32</td><td>5 NM (diff.)</td><td>LoA</td></tr><tr><td>VLG5TU &rarr; VLG46YC</td><td>24L &rarr; 24L</td><td>12:05:14 / 12:06:30</td><td>R &rarr; R</td><td>76</td><td>4.05</td><td>4.16</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>VLG46YC &rarr; KLM48J</td><td>24L &rarr; 24L</td><td>12:06:30 / 12:07:41</td><td>R &rarr; R</td><td>71</td><td>3.93</td><td>3.99</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>KLM48J &rarr; RYR37EJ</td><td>24L &rarr; 24L</td><td>12:07:41 / 12:09:01</td><td>R &rarr; R</td><td>80</td><td>3.99</td><td>4.01</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>RYR37EJ &rarr; VLG9RU</td><td>24L &rarr; 24L</td><td>12:09:01 / 12:10:22</td><td>R &rarr; R</td><td>81</td><td>4.83</td><td>4.82</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>LOT3TD &rarr; VLG5LQ</td><td>24L &rarr; 24L</td><td>12:12:39 / 12:14:10</td><td>R &rarr; R</td><td>91</td><td>4.88</td><td>4.65</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>VLG715N &rarr; VLG8CB</td><td>24L &rarr; 24L</td><td>12:18:12 / 12:19:38</td><td>R &rarr; R</td><td>86</td><td>4.96</td><td>5.18</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>EZY78AF &rarr; RYR98EL</td><td>24L &rarr; 24L</td><td>12:27:44 / 12:28:59</td><td>R &rarr; R</td><td>75</td><td>3.70</td><td>3.84</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>VLG1MA &rarr; RYR5293</td><td>24L &rarr; 24L</td><td>12:39:36 / 12:41:02</td><td>R &rarr; R</td><td>86</td><td>4.68</td><td>4.57</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>EWG9CA &rarr; BEL74C</td><td>24L &rarr; 24L</td><td>13:24:35 / 13:26:06</td><td>R &rarr; R</td><td>91</td><td>4.66</td><td>4.75</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>LBT609 &rarr; ANE92MX</td><td>24L &rarr; 24L</td><td>13:32:35 / 13:34:05</td><td>R &rarr; R</td><td>90</td><td>4.13</td><td>4.20</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>TAP875 &rarr; VLG8UJ</td><td>24L &rarr; 24L</td><td>13:37:22 / 13:39:14</td><td>R &rarr; R</td><td>112</td><td>4.55</td><td>4.64</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>KAC136 &rarr; VLG8DC</td><td>24L &rarr; 24L</td><td>13:44:47 / 13:46:43</td><td>R &rarr; R</td><td>116</td><td>6.26</td><td>6.34</td><td>3 NM (diff.)</td><td>wake TWR</td></tr><tr><td>RYR8215 &rarr; VLG7UR</td><td>24L &rarr; 24L</td><td>14:29:53 / 14:31:09</td><td>R &rarr; R</td><td>76</td><td>4.22</td><td>4.19</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>UAL673 &rarr; PGT5YF</td><td>24L &rarr; 24L</td><td>14:35:11 / 14:37:08</td><td>R &rarr; R</td><td>117</td><td>6.28</td><td>5.65</td><td>3 NM (diff.)</td><td>wake TWR</td></tr><tr><td>RYR4JY &rarr; VLG256W</td><td>24L &rarr; 24L</td><td>14:52:22 / 14:53:33</td><td>R &rarr; R</td><td>71</td><td>3.52</td><td>3.52</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>BAW407 &rarr; NSZ2BH</td><td>24L &rarr; 24L</td><td>14:59:51 / 15:01:17</td><td>R &rarr; R</td><td>86</td><td>4.54</td><td>4.64</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>EJU4384 &rarr; VLG3070</td><td>24L &rarr; 24L</td><td>15:06:55 / 15:08:16</td><td>R &rarr; R</td><td>81</td><td>3.18</td><td>2.93</td><td>5 NM (same)</td><td>radar TMA, LoA</td></tr><tr><td>VLG568A &rarr; RYR419B</td><td>24L &rarr; 24L</td><td>15:26:01 / 15:27:26</td><td>R &rarr; R</td><td>85</td><td>4.81</td><td>5.04</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>RYR719C &rarr; VLG7BE</td><td>24L &rarr; 24L</td><td>15:30:08 / 15:31:18</td><td>R &rarr; R</td><td>70</td><td>4.11</td><td>4.19</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>DLH06V &rarr; VLG1826</td><td>24L &rarr; 24L</td><td>16:02:20 / 16:03:30</td><td>R &rarr; R</td><td>70</td><td>3.92</td><td>4.04</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>EJU73GR &rarr; VLG7VQ</td><td>24L &rarr; 24L</td><td>16:08:13 / 16:09:28</td><td>R &rarr; R</td><td>75</td><td>4.48</td><td>4.61</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>VLG7YK &rarr; IBE26EV</td><td>24L &rarr; 24L</td><td>16:56:54 / 16:58:25</td><td>R &rarr; R</td><td>91</td><td>4.80</td><td>4.88</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>RYR88JP &rarr; VLG8AU</td><td>24L &rarr; 24L</td><td>17:31:22 / 17:32:47</td><td>R &rarr; R</td><td>85</td><td>4.78</td><td>4.86</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>EJU43NP &rarr; RYR32SZ</td><td>24L &rarr; 24L</td><td>17:39:01 / 17:40:26</td><td>R &rarr; R</td><td>85</td><td>4.78</td><td>4.89</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>DNA412 &rarr; DLH09W</td><td>24L &rarr; 24L</td><td>17:43:08 / 17:44:43</td><td>R &rarr; R</td><td>95</td><td>4.68</td><td>4.78</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>DLH55A &rarr; VLG2572</td><td>24L &rarr; 24L</td><td>17:48:00 / 17:49:31</td><td>R &rarr; R</td><td>91</td><td>4.53</td><td>4.60</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>EWG7W &rarr; RYR2507</td><td>24L &rarr; 24L</td><td>18:36:05 / 18:37:20</td><td>R &rarr; R</td><td>75</td><td>3.61</td><td>3.74</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>VLG93YP &rarr; VLG3TJ</td><td>24L &rarr; 24L</td><td>19:17:04 / 19:18:14</td><td>R &rarr; R</td><td>70</td><td>3.80</td><td>3.92</td><td>5 NM (same)</td><td>LoA</td></tr><tr><td>VLG3RB &rarr; EZY32CM</td><td>24L &rarr; 24L</td><td>19:45:32 / 19:46:52</td><td>R &rarr; R</td><td>80</td><td>4.72</td><td>4.85</td><td>5 NM (same)</td><td>LoA</td></tr></table>
+  <p class="leyenda-tabla">Table 32. All the pairs with some infringement, full day.</p>
+</section>
+
+<!-- ============================== Annex B ============================== -->
+<section class="pagina">
+  <h2 class="nueva" style="margin-top: 0;">Annex B. Result files and their columns</h2>
+  <p>For each period (<code>full_day</code> and the six 4-hour slots, <code>00-04</code> to <code>20-24</code>) the results are written in a folder with the same files. All the CSV files use <code>;</code> as separator and the decimal comma, times of day are written as hh:mm:ss.mmm (the ATOT of the plans as hh:mm:ss) and TIME_S is the time in seconds since 00:00 UTC.</p>
+  <table class="compacta" style="font-size: 8.2pt;">
+    <tr><th style="width: 42mm;">File</th><th>Content and columns</th></tr>
+    <tr><td><code>departure_trajectories.csv</code></td><td>Every radar detection associated with each departure. CALLSIGN, ATOT, RUNWAY, SID, SID_DEDUCED, SID_METHOD (plan, route name, BL waypoint or most frequent), SAME_SID_GROUP, ENGINE_CLASS, WAKE, AIRCRAFT_TYPE, TIME, TIME_S, LAT, LON, X_NM, Y_NM, ALT_CORRECTED_FT, ALT_ESTIMATED, IAS_KT, HDG_DEG, RA_DEG, TTA_DEG, GS_KT, IVV_FT_MIN.</td></tr>
+    <tr><td><code>departures_without_radar.csv</code></td><td>Flight plans of the period without any radar detection (empty with the data of the test day). CALLSIGN, ATOT, RUNWAY.</td></tr>
+    <tr><td><code>separations.csv</code></td><td>One row per pair of consecutive departures. LEADER_CALLSIGN, FOLLOWER_CALLSIGN, RUNWAY (the follower's), LEADER_RUNWAY, FOLLOWER_RUNWAY, LEADER_ATOT, FOLLOWER_ATOT; TWR zone: TWR_TIME, TWR_DIST_NM, TWR_ALT_DIFF_FT; TMA zone: TMA_MIN_TIME, TMA_MIN_DIST_NM, TMA_ALT_DIFF_FT; radar: INC_RADAR_TWR, LOSS_RADAR_TWR, INC_RADAR_TMA, LOSS_RADAR_TMA; wake: TIME_BETWEEN_DEP_S, WAKE_MIN_TIME_S, WAKE_MIN_DIST_NM, INC_WAKE_TWR_DIST, INC_WAKE_TWR_TIME, INC_WAKE_TWR, LOSS_WAKE_TWR, INC_WAKE_TMA, LOSS_WAKE_TMA; LoA: LOA_MIN_DIST_NM, SAME_SID, INC_LOA; LEADER_WAKE, FOLLOWER_WAKE, LEADER_ENGINE, FOLLOWER_ENGINE, LEADER_SID, FOLLOWER_SID, LEADER_TYPE, FOLLOWER_TYPE, LEADER_OUT_TWR. The INC_ and LOSS_ columns are True, False or NA (the minimum does not apply).</td></tr>
+    <tr><td><code>separation_samples.csv</code></td><td>The distance of each pair at each detection of the follower. LEADER_CALLSIGN, FOLLOWER_CALLSIGN, RUNWAY, ZONE (TWR or TMA), TIME, DIST_NM, ALT_DIFF_FT.</td></tr>
+    <tr><td><code>turn_24L.csv</code></td><td>Start of the turn of each 24L departure. CALLSIGN, ATOT, SID, WAKE, AIRCRAFT_TYPE, TURN_TIME, TURN_LAT, TURN_LON, TURN_X_NM, TURN_Y_NM, TURN_ALT_FT, RA_DEG, HDG_DEG, TTA_DEG, RA_SAMPLE_TIME, METHOD (RA, TTA or HDG), TURN_BELOW_500FT, TURN_WINDOW (Early, In window or Late), TURN_RADIAL_DEG, CROSSES_R234.</td></tr>
+    <tr><td><code>turn_24L.kml</code></td><td>The starts of the turn for Google Earth (one marker per departure), DVOR BCN and radial 234 up to the coast.</td></tr>
+    <tr><td><code>turn_sensitivity.csv</code></td><td>Start of the turn with other thresholds. VARIED_THRESHOLD, RA_THRESHOLD_DEG, HDG_THRESHOLD_DEG, TURNS_WITH_ALTITUDE, MEDIAN_TURN_ALT_FT, TURNS_BELOW_500FT, TURNS_IN_WINDOW.</td></tr>
+    <tr><td><code>nadp_24L.csv</code></td><td>NADP of each 24L departure. CALLSIGN, ATOT, SID, WAKE, AIRCRAFT_TYPE, IAS_800_KT, TIME_800, ALT_800_FT, IAS_3000_KT, TIME_3000, ALT_3000_FT, IAS_DIFF_KT, THRESHOLD_KT, NADP (NADP 1, NADP 2 or NA).</td></tr>
+    <tr><td><code>nadp_sensitivity.csv</code></td><td>NADP with other thresholds. THRESHOLD_KT, NADP_1, NADP_2, NA.</td></tr>
+    <tr><td><code>thr_altitude_speed.csv</code></td><td>Passage over the DER of each departure (24L and 06R): the 1 s sample inside the THR polygon closest to the DER line. CALLSIGN, ATOT, RUNWAY, SID, WAKE, AIRCRAFT_TYPE, THR_TIME, THR_ALT_FT, THR_IAS_KT, THR_LATERAL_OFFSET_M, THR_DIST_TO_DER_LINE_M, THR_LAT, THR_LON, THR_SAMPLES_INSIDE, PASSES_THR (inside the polygon), ALT_ESTIMATED.</td></tr>
+    <tr><td><code>decoding_summary.csv</code></td><td>Only in <code>resultados</code> (not per period): one row per .ast file and a total. FILE, SIZE_MB, DATA_BLOCKS, OTHER_CATEGORY_BLOCKS, CAT048_RECORDS, DISCARDED_NO_POSITION, DISCARDED_OUTSIDE_AREA, NEXT_DAY_RECORDS, DISCARDED_ON_GROUND, DISCARDED_NO_FL, DISCARDED_ABOVE_6000FT, DUPLICATES_REMOVED, MESSAGES_KEPT, FIRST_TIME, LAST_TIME, DESYNCHRONISED_BLOCKS, SECONDS.</td></tr>
+  </table>
+  <p>The same files are in the <code>report</code> folder of the delivery: <code>report\full_day</code> and <code>report\04-08</code>, the two periods the assignment asks for, the other 4-hour slots and <code>report\decoding_summary.csv</code>.</p>
+</section>
+
+</body>
+</html>

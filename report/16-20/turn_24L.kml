@@ -1,0 +1,531 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Start of turn, RWY 24L departures</name>
+    <Placemark>
+      <name>DVOR BCN</name>
+      <description>DVOR-DME BCN</description>
+      <Point><coordinates>2.10780556,41.30711111,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>R-234 BCN</name>
+      <description>Radial 234 of DVOR BCN up to the coast point</description>
+      <LineString><coordinates>2.10780556,41.30711111,0 2.03333333,41.26816667,0</coordinates></LineString>
+    </Placemark>
+    <Placemark>
+      <name>IBE04KZ</name>
+      <description>ATOT 16:00:44, turn 16:00:49.094, method RA, altitude 448 ft</description>
+      <Point><coordinates>2.07670335,41.28303178,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>DLH06V</name>
+      <description>ATOT 16:02:20, turn 16:02:28.977, method RA, altitude 499 ft</description>
+      <Point><coordinates>2.07041588,41.28083622,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG1826</name>
+      <description>ATOT 16:03:30, turn 16:03:35.836, method RA, altitude 390 ft</description>
+      <Point><coordinates>2.07482894,41.28255694,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG70WL</name>
+      <description>ATOT 16:04:41, turn 16:05:07.750, method RA, altitude 1152 ft</description>
+      <Point><coordinates>2.05527905,41.27258000,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>EVE803</name>
+      <description>ATOT 16:05:56, turn 16:05:57.625, method RA, altitude 215 ft</description>
+      <Point><coordinates>2.07502770,41.28247635,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>EJU73GR</name>
+      <description>ATOT 16:08:13, turn 16:08:19.430, method RA, altitude 682 ft</description>
+      <Point><coordinates>2.07005393,41.28068854,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG7VQ</name>
+      <description>ATOT 16:09:28, turn 16:09:39.305, method RA, altitude 678 ft</description>
+      <Point><coordinates>2.06998462,41.28064903,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG48UY</name>
+      <description>ATOT 16:11:04, turn 16:11:16.156, method RA, altitude 498 ft</description>
+      <Point><coordinates>2.07193664,41.28134524,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG98GU</name>
+      <description>ATOT 16:13:56, turn 16:14:03.898, method RA, altitude 503 ft</description>
+      <Point><coordinates>2.07211728,41.28146285,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG49TP</name>
+      <description>ATOT 16:16:02, turn 16:16:11.727, method RA, altitude 655 ft</description>
+      <Point><coordinates>2.06744675,41.27984158,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>KLM16K</name>
+      <description>ATOT 16:17:38, turn 16:17:51.555, method RA, altitude 774 ft</description>
+      <Point><coordinates>2.07095458,41.28083049,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG15NF</name>
+      <description>ATOT 16:19:04, turn 16:19:15.430, method RA, altitude 660 ft</description>
+      <Point><coordinates>2.07052951,41.28106723,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG6UF</name>
+      <description>ATOT 16:24:01, turn 16:24:15.000, method RA, altitude 824 ft</description>
+      <Point><coordinates>2.06482274,41.27895911,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR9CG</name>
+      <description>ATOT 16:26:48, turn 16:27:02.727, method RA, altitude 554 ft</description>
+      <Point><coordinates>2.06717340,41.27981754,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR70PE</name>
+      <description>ATOT 16:28:19, turn 16:28:34.586, method RA, altitude 631 ft</description>
+      <Point><coordinates>2.06809262,41.28000941,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR69BP</name>
+      <description>ATOT 16:32:36, turn 16:32:50.195, method RA, altitude 537 ft</description>
+      <Point><coordinates>2.06582253,41.27942687,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>EJU7658</name>
+      <description>ATOT 16:34:37, turn 16:34:42.984, method RA, altitude 535 ft</description>
+      <Point><coordinates>2.07159937,41.28120572,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>AFR41VV</name>
+      <description>ATOT 16:36:33, turn 16:36:33.828, method RA, altitude 542 ft</description>
+      <Point><coordinates>2.07101625,41.28137028,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>TAP35BC</name>
+      <description>ATOT 16:37:49, turn 16:38:15.695, method RA, altitude 617 ft</description>
+      <Point><coordinates>2.06400993,41.27856738,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>WZZ59B</name>
+      <description>ATOT 16:39:35, turn 16:39:52.547, method RA, altitude 782 ft</description>
+      <Point><coordinates>2.06249021,41.27793352,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>OOVMF</name>
+      <description>ATOT 16:40:55, turn 16:40:51.344, method RA, altitude 407 ft</description>
+      <Point><coordinates>2.08220583,41.28486826,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG1QC</name>
+      <description>ATOT 16:43:57, turn 16:44:06.141, method RA, altitude 644 ft</description>
+      <Point><coordinates>2.06860873,41.28021300,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>IBE04YG</name>
+      <description>ATOT 16:45:33, turn 16:45:45.992, method RA, altitude 825 ft</description>
+      <Point><coordinates>2.06721074,41.27963078,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>THY7RS</name>
+      <description>ATOT 16:49:00, turn 16:49:31.641, method RA, altitude 1478 ft</description>
+      <Point><coordinates>2.05236978,41.27030291,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG4LP</name>
+      <description>ATOT 16:53:02, turn 16:53:12.305, method RA, altitude 619 ft</description>
+      <Point><coordinates>2.06940524,41.28059734,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>PAV541H</name>
+      <description>ATOT 16:55:33, turn 16:55:38.055, method RA, altitude 698 ft</description>
+      <Point><coordinates>2.07423996,41.28264424,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG7YK</name>
+      <description>ATOT 16:56:54, turn 16:57:07.930, method RA, altitude 549 ft</description>
+      <Point><coordinates>2.07049329,41.28103099,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>IBE26EV</name>
+      <description>ATOT 16:58:25, turn 16:58:46.812, method RA, altitude 1278 ft</description>
+      <Point><coordinates>2.05926223,41.27619862,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG58UT</name>
+      <description>ATOT 17:00:41, turn 17:00:55.602, method RA, altitude 777 ft</description>
+      <Point><coordinates>2.06652263,41.27956314,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG5LN</name>
+      <description>ATOT 17:02:32, turn 17:02:32.391, method RA, altitude 673 ft</description>
+      <Point><coordinates>2.07703427,41.28329194,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>AEA83QQ</name>
+      <description>ATOT 17:04:13, turn 17:04:23.273, method RA, altitude 543 ft</description>
+      <Point><coordinates>2.06823554,41.28022529,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>ANE2376</name>
+      <description>ATOT 17:05:43, turn 17:05:56.102, method RA, altitude 465 ft</description>
+      <Point><coordinates>2.07248222,41.28151305,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>IBE26TT</name>
+      <description>ATOT 17:07:49, turn 17:07:56.906, method RA, altitude 290 ft</description>
+      <Point><coordinates>2.07332043,41.28187336,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG22MK</name>
+      <description>ATOT 17:11:01, turn 17:11:11.641, method RA, altitude 655 ft</description>
+      <Point><coordinates>2.06865992,41.28021106,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>EJU43FZ</name>
+      <description>ATOT 17:13:42, turn 17:13:46.367, method RA, altitude 443 ft</description>
+      <Point><coordinates>2.07552412,41.28260371,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR8JA</name>
+      <description>ATOT 17:15:08, turn 17:15:21.250, method RA, altitude 565 ft</description>
+      <Point><coordinates>2.06751758,41.27991939,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR363U</name>
+      <description>ATOT 17:17:19, turn 17:17:33.039, method RA, altitude 496 ft</description>
+      <Point><coordinates>2.06971243,41.28056731,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG49ND</name>
+      <description>ATOT 17:18:50, turn 17:18:59.898, method RA, altitude 595 ft</description>
+      <Point><coordinates>2.07251625,41.28163374,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG1PN</name>
+      <description>ATOT 17:20:06, turn 17:20:17.797, method RA, altitude 649 ft</description>
+      <Point><coordinates>2.06946433,41.28068011,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR28BE</name>
+      <description>ATOT 17:21:21, turn 17:21:29.688, method RA, altitude 573 ft</description>
+      <Point><coordinates>2.06975307,41.28078699,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>DLH43K</name>
+      <description>ATOT 17:22:47, turn 17:22:53.531, method RA, altitude 523 ft</description>
+      <Point><coordinates>2.07423531,41.28211208,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR88JP</name>
+      <description>ATOT 17:31:22, turn 17:31:32.766, method RA, altitude 552 ft</description>
+      <Point><coordinates>2.06831139,41.28002467,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG8AU</name>
+      <description>ATOT 17:32:47, turn 17:32:46.586, method RA, altitude 251 ft</description>
+      <Point><coordinates>2.07794347,41.28336823,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>BBG253</name>
+      <description>ATOT 17:35:59, turn 17:36:23.297, method RA, altitude 828 ft</description>
+      <Point><coordinates>2.06109982,41.27336129,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR902Y</name>
+      <description>ATOT 17:37:20, turn 17:37:36.211, method RA, altitude 676 ft</description>
+      <Point><coordinates>2.06681637,41.27947133,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>EJU43NP</name>
+      <description>ATOT 17:39:01, turn 17:39:08.047, method RA, altitude 495 ft</description>
+      <Point><coordinates>2.07187584,41.28129821,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR32SZ</name>
+      <description>ATOT 17:40:26, turn 17:40:39.922, method RA, altitude 572 ft</description>
+      <Point><coordinates>2.06744225,41.27969881,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>GES561J</name>
+      <description>ATOT 17:41:42, turn 17:41:45.766, method RA, altitude 670 ft</description>
+      <Point><coordinates>2.07541157,41.28200030,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>DNA412</name>
+      <description>ATOT 17:43:08, turn 17:43:16.672, method RA, altitude 688 ft</description>
+      <Point><coordinates>2.06964369,41.28070657,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>DLH09W</name>
+      <description>ATOT 17:44:43, turn 17:44:56.523, method RA, altitude 703 ft</description>
+      <Point><coordinates>2.06973330,41.28067112,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG8580</name>
+      <description>ATOT 17:46:19, turn 17:46:31.359, method RA, altitude 675 ft</description>
+      <Point><coordinates>2.07222254,41.28144893,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>DLH55A</name>
+      <description>ATOT 17:48:00, turn 17:48:13.219, method RA, altitude 623 ft</description>
+      <Point><coordinates>2.06791016,41.27987622,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG2572</name>
+      <description>ATOT 17:49:31, turn 17:49:39.070, method RA, altitude 655 ft</description>
+      <Point><coordinates>2.07246643,41.28163612,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG4JA</name>
+      <description>ATOT 17:56:14, turn 17:56:29.461, method RA, altitude 628 ft</description>
+      <Point><coordinates>2.06773318,41.27971991,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>EWG4215</name>
+      <description>ATOT 17:57:40, turn 17:57:47.320, method RA, altitude 616 ft</description>
+      <Point><coordinates>2.07223371,41.28150668,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG7480</name>
+      <description>ATOT 18:00:51, turn 18:01:03.031, method RA, altitude 621 ft</description>
+      <Point><coordinates>2.06922241,41.28056626,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR30FM</name>
+      <description>ATOT 18:02:17, turn 18:02:30.906, method RA, altitude 548 ft</description>
+      <Point><coordinates>2.06746739,41.27991456,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG75QL</name>
+      <description>ATOT 18:03:33, turn 18:03:49.781, method RA, altitude 569 ft</description>
+      <Point><coordinates>2.06939096,41.28039740,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG3DX</name>
+      <description>ATOT 18:04:59, turn 18:05:09.664, method RA, altitude 602 ft</description>
+      <Point><coordinates>2.06847843,41.28031954,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG5CF</name>
+      <description>ATOT 18:06:19, turn 18:06:31.523, method RA, altitude 628 ft</description>
+      <Point><coordinates>2.07005297,41.28091823,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR19VT</name>
+      <description>ATOT 18:09:01, turn 18:09:10.281, method RA, altitude 428 ft</description>
+      <Point><coordinates>2.06934634,41.28053455,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG3NY</name>
+      <description>ATOT 18:10:21, turn 18:10:34.164, method RA, altitude 728 ft</description>
+      <Point><coordinates>2.06775739,41.27977047,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>WZZ6366</name>
+      <description>ATOT 18:17:10, turn 18:17:21.531, method RA, altitude 636 ft</description>
+      <Point><coordinates>2.06853819,41.28016718,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG4KK</name>
+      <description>ATOT 18:18:31, turn 18:18:41.391, method RA, altitude 825 ft</description>
+      <Point><coordinates>2.07146276,41.28092503,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>PSRDR</name>
+      <description>ATOT 18:22:23, turn 18:22:38.047, method RA, altitude 1022 ft</description>
+      <Point><coordinates>2.06444810,41.27809224,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>N418RY</name>
+      <description>ATOT 18:24:14, turn 18:24:37.898, method RA, altitude 686 ft</description>
+      <Point><coordinates>2.05654685,41.27540312,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>SAS51B</name>
+      <description>ATOT 18:25:34, turn 18:25:50.750, method RA, altitude 712 ft</description>
+      <Point><coordinates>2.06642630,41.27930474,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG96BX</name>
+      <description>ATOT 18:28:01, turn 18:28:11.531, method RA, altitude 574 ft</description>
+      <Point><coordinates>2.06942072,41.28031903,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG303P</name>
+      <description>ATOT 18:30:02, turn 18:30:04.312, method RA, altitude 732 ft</description>
+      <Point><coordinates>2.07804901,41.28353308,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR41SE</name>
+      <description>ATOT 18:31:17, turn 18:31:31.242, method RA, altitude 632 ft</description>
+      <Point><coordinates>2.06445302,41.27878086,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>TAP37GT</name>
+      <description>ATOT 18:32:18, turn 18:32:44.133, method RA, altitude 745 ft</description>
+      <Point><coordinates>2.06412499,41.27834749,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR12XR</name>
+      <description>ATOT 18:33:43, turn 18:34:01.008, method RA, altitude 610 ft</description>
+      <Point><coordinates>2.06657182,41.27961865,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG5JJ</name>
+      <description>ATOT 18:34:54, turn 18:35:07.898, method RA, altitude 682 ft</description>
+      <Point><coordinates>2.06868895,41.28024133,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>EWG7W</name>
+      <description>ATOT 18:36:05, turn 18:36:25.781, method RA, altitude 1002 ft</description>
+      <Point><coordinates>2.06439707,41.27793992,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR2507</name>
+      <description>ATOT 18:37:20, turn 18:37:37.688, method RA, altitude 802 ft</description>
+      <Point><coordinates>2.06330136,41.27830885,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>WZZ6079</name>
+      <description>ATOT 18:38:46, turn 18:39:02.547, method RA, altitude 722 ft</description>
+      <Point><coordinates>2.06602065,41.27913725,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG362W</name>
+      <description>ATOT 18:40:52, turn 18:40:59.359, method RA, altitude 652 ft</description>
+      <Point><coordinates>2.06910722,41.28010894,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR46GZ</name>
+      <description>ATOT 18:42:18, turn 18:42:34.234, method RA, altitude 605 ft</description>
+      <Point><coordinates>2.06552658,41.27919309,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>AEA46CY</name>
+      <description>ATOT 18:44:14, turn 18:44:32.055, method RA, altitude 517 ft</description>
+      <Point><coordinates>2.06440165,41.27883904,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>SWR193B</name>
+      <description>ATOT 18:49:26, turn 18:49:35.570, method RA, altitude 639 ft</description>
+      <Point><coordinates>2.06921301,41.28039532,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>BAW481B</name>
+      <description>ATOT 18:51:52, turn 18:51:58.328, method RA, altitude 707 ft</description>
+      <Point><coordinates>2.07491010,41.28242733,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG7GN</name>
+      <description>ATOT 19:02:57, turn 19:03:05.344, method RA, altitude 576 ft</description>
+      <Point><coordinates>2.07008674,41.28079293,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>KLM82D</name>
+      <description>ATOT 19:04:28, turn 19:04:45.211, method RA, altitude 770 ft</description>
+      <Point><coordinates>2.06525742,41.27916896,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG6VF</name>
+      <description>ATOT 19:05:49, turn 19:06:00.070, method RA, altitude 479 ft</description>
+      <Point><coordinates>2.07172621,41.28143297,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG6FK</name>
+      <description>ATOT 19:13:27, turn 19:13:33.391, method RA, altitude 604 ft</description>
+      <Point><coordinates>2.07147599,41.28147554,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RAM961U</name>
+      <description>ATOT 19:15:13, turn 19:15:27.219, method RA, altitude 482 ft</description>
+      <Point><coordinates>2.07165926,41.28125905,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG93YP</name>
+      <description>ATOT 19:17:04, turn 19:17:22.062, method RA, altitude 752 ft</description>
+      <Point><coordinates>2.06625034,41.27894991,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG3TJ</name>
+      <description>ATOT 19:18:14, turn 19:18:33.953, method RA, altitude 878 ft</description>
+      <Point><coordinates>2.06380426,41.27742196,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>AUA34R</name>
+      <description>ATOT 19:20:15, turn 19:20:33.773, method RA, altitude 958 ft</description>
+      <Point><coordinates>2.06446767,41.27827138,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>UAE2X</name>
+      <description>ATOT 19:22:26, turn 19:22:42.586, method RA, altitude 538 ft</description>
+      <Point><coordinates>2.06611190,41.27938063,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>EZY14FN</name>
+      <description>ATOT 19:25:48, turn 19:25:57.250, method RA, altitude 426 ft</description>
+      <Point><coordinates>2.07416393,41.28223078,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>IBE04AR</name>
+      <description>ATOT 19:27:09, turn 19:27:18.133, method RA, altitude 523 ft</description>
+      <Point><coordinates>2.07477654,41.28231336,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG4DC</name>
+      <description>ATOT 19:28:24, turn 19:28:39.039, method RA, altitude 771 ft</description>
+      <Point><coordinates>2.06732294,41.27940824,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG454D</name>
+      <description>ATOT 19:29:45, turn 19:29:58.930, method RA, altitude 764 ft</description>
+      <Point><coordinates>2.06596996,41.27921601,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR8WC</name>
+      <description>ATOT 19:32:56, turn 19:33:10.641, method RA, altitude 486 ft</description>
+      <Point><coordinates>2.06604580,41.27920644,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG2UA</name>
+      <description>ATOT 19:36:33, turn 19:36:41.289, method RA, altitude 614 ft</description>
+      <Point><coordinates>2.07398569,41.28208707,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>RYR58FA</name>
+      <description>ATOT 19:42:10, turn 19:42:20.797, method RA, altitude 642 ft</description>
+      <Point><coordinates>2.07158260,41.28116991,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG3RB</name>
+      <description>ATOT 19:45:32, turn 19:45:43.492, method RA, altitude 619 ft</description>
+      <Point><coordinates>2.06859994,41.28026028,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>EZY32CM</name>
+      <description>ATOT 19:46:52, turn 19:46:59.359, method RA, altitude 457 ft</description>
+      <Point><coordinates>2.07292007,41.28183358,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>EWG4TR</name>
+      <description>ATOT 19:49:18, turn 19:49:25.164, method RA, altitude 672 ft</description>
+      <Point><coordinates>2.06903027,41.28023162,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>VLG31ZF</name>
+      <description>ATOT 19:50:34, turn 19:50:48.031, method RA, altitude 838 ft</description>
+      <Point><coordinates>2.07115613,41.28096414,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>EWG5PJ</name>
+      <description>ATOT 19:58:06, turn 19:58:13.367, method RA, altitude 537 ft</description>
+      <Point><coordinates>2.07068361,41.28110889,0</coordinates></Point>
+    </Placemark>
+    <Placemark>
+      <name>AEA48JV</name>
+      <description>ATOT 19:59:32, turn 19:59:38.227, method RA, altitude 478 ft</description>
+      <Point><coordinates>2.07114358,41.28099003,0</coordinates></Point>
+    </Placemark>
+  </Document>
+</kml>

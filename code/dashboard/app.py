@@ -1,0 +1,436 @@
+"""
+app.py
+
+Crea el dashboard (Dash), su estructura general y conecta los callbacks. La lógica de los datos está en
+datos.py, las figuras en graficos.py, cada página en paginas/ y el aspecto en estilo.py y
+assets/estilo.css. Aquí solo se conectan.
+
+Estructura de la ventana:
+    - cabecera: título, subtítulo, selector de periodo y fuente de los datos;
+    - panel de filtros a la izquierda, siempre visible, que afecta a todas las páginas;
+    - pestañas con las páginas.
+
+Arranque: lanzar_dashboard() abre el navegador y sirve el dashboard en este ordenador. Desde la carpeta
+del código: python -m dashboard.app
+"""
+
+import threading
+import urllib.request
+import webbrowser
+
+from dash import Dash
+from dash import Input
+from dash import Output
+from dash import State
+from dash import callback
+from dash import dcc
+from dash import html
+
+from dashboard import datos
+from dashboard import estilo
+from dashboard.paginas import comun
+from dashboard.paginas import explorer
+from dashboard.paginas import methodology
+from dashboard.paginas import nadp
+from dashboard.paginas import overview
+from dashboard.paginas import separations
+from dashboard.paginas import threshold
+from dashboard.paginas import turn
+
+TITULO = "LEBL Departures Analysis"
+SUBTITULO = "RNAV1 SIDs, RWY 24L and 06R"
+TEXTO_FUENTE = ("Source: Barcelona radar (ASTERIX CAT048) decoded by this program with our Project 2 decoder, "
+                "and the LEBL departure flight plans of the test day.")
+
+HOST = "127.0.0.1"
+PUERTO = 8050
+ESPERA_ABRIR_NAVEGADOR_S = 1.5
+
+# Para saber si hay internet (las teselas del mapa vienen de aquí); si no responde, los mapas salen con
+# un fondo liso y un aviso
+URL_PRUEBA_MAPA = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+ESPERA_PRUEBA_MAPA_S = 3
+
+# Pestañas: (valor, título)
+PESTANA_OVERVIEW = "overview"
+PESTANA_SEPARATIONS = "separations"
+PESTANA_TURN = "turn"
+PESTANA_NADP = "nadp"
+PESTANA_THRESHOLD = "threshold"
+PESTANA_EXPLORER = "explorer"
+PESTANA_METHODOLOGY = "methodology"
+PESTANAS = [
+    (PESTANA_OVERVIEW, "Overview"),
+    (PESTANA_SEPARATIONS, "Separations"),
+    (PESTANA_TURN, "Turn 24L"),
+    (PESTANA_NADP, "NADP 24L"),
+    (PESTANA_THRESHOLD, "Threshold"),
+    (PESTANA_EXPLORER, "Flight explorer"),
+    (PESTANA_METHODOLOGY, "Methodology"),
+]
+
+# Los filtros del panel, en el orden en que los reciben los callbacks
+ENTRADAS_FILTROS = [
+    Input("filtro-pista", "value"), Input("filtro-horas", "value"),
+    Input("filtro-compania", "value"), Input("filtro-tipo", "value"),
+    Input("filtro-estela", "value"), Input("filtro-sid", "value"),
+]
+ESTADOS_FILTROS = [
+    State("filtro-pista", "value"), State("filtro-horas", "value"),
+    State("filtro-compania", "value"), State("filtro-tipo", "value"),
+    State("filtro-estela", "value"), State("filtro-sid", "value"),
+]
+
+# Deslizador de la franja horaria: pasos de un cuarto de hora y una marca por hora; si la franja es larga
+# (el día entero), una marca cada cuatro horas, porque en el panel de filtros no caben más sin montarse
+PASO_HORAS = 0.25
+HORAS_MAXIMAS_CON_MARCA_CADA_HORA = 8
+MARCA_CADA_CUATRO_HORAS = 4
+MINUTOS_POR_HORA = 60
+
+PISTAS_FILTRO = [("LEBL-24L", "RWY 24L", "muestra-24l"), ("LEBL-06R", "RWY 06R", "muestra-06r")]
+
+
+def comprobar_conexion():
+    """True si se puede descargar el estilo del mapa (hay internet para las teselas)."""
+    try:
+        urllib.request.urlopen(URL_PRUEBA_MAPA, timeout=ESPERA_PRUEBA_MAPA_S)
+        return True
+    except OSError:
+        return False
+
+
+def texto_hora(horas):
+    """Texto "hh:mm" de una hora decimal (4.25 -> "04:15")."""
+    hora = int(horas)
+    minutos = int(round((horas - hora) * MINUTOS_POR_HORA))
+    return format(hora, "02d") + ":" + format(minutos, "02d")
+
+
+def marcas_horas(inicio, fin):
+    """Marcas del deslizador: una por hora, o cada cuatro horas si la franja es larga."""
+    paso = 1
+    if fin - inicio > HORAS_MAXIMAS_CON_MARCA_CADA_HORA:
+        paso = MARCA_CADA_CUATRO_HORAS
+    marcas = {}
+    for hora in range(inicio, fin + 1, paso):
+        marcas[hora] = texto_hora(hora)
+    return marcas
+
+
+def periodos_disponibles():
+    """Diccionario periodo -> True / False (si tiene resultados)."""
+    disponibles = {}
+    for periodo, texto, inicio, fin in datos.PERIODOS:
+        disponibles[periodo] = datos.periodo_disponible(periodo)
+    return disponibles
+
+
+def periodo_inicial(disponibles):
+    """Periodo que se enseña al abrir: el inicial si tiene datos y, si no, el primero que tenga."""
+    if disponibles[datos.PERIODO_INICIAL]:
+        return datos.PERIODO_INICIAL
+    for periodo, texto, inicio, fin in datos.PERIODOS:
+        if disponibles[periodo]:
+            return periodo
+    return None
+
+
+def cabecera(disponibles, inicial):
+    """Cabecera: título, subtítulo, selector de periodo (deshabilitado si no tiene datos) y fuente."""
+    opciones = []
+    faltan = []
+    for periodo, texto, inicio, fin in datos.PERIODOS:
+        opciones.append({"label": texto, "value": periodo, "disabled": not disponibles[periodo]})
+        if not disponibles[periodo]:
+            faltan.append(texto)
+
+    # Desplegable y no botones: con siete periodos los botones no caben en la cabecera
+    selector = [html.Span("Period", className="selector-etiqueta"),
+                dcc.Dropdown(id="periodo", options=opciones, value=inicial, clearable=False, searchable=False,
+                             maxHeight=estilo.ALTO_LISTA_PERIODOS, className="desplegable desplegable-periodo")]
+    if len(faltan) > 0:
+        selector.append(html.Span("No results for: " + ", ".join(faltan) + " (run main.py first)",
+                                  className="selector-aviso"))
+    return html.Header([
+        html.Div([html.H1(TITULO, className="titulo"), html.P(SUBTITULO, className="subtitulo")],
+                 className="cabecera-titulos"),
+        html.Div(selector, className="cabecera-periodo"),
+        html.Div([html.P(TEXTO_FUENTE, className="fuente"), html.P(id="cobertura", className="fuente")],
+                 className="cabecera-fuente"),
+    ], className="cabecera")
+
+
+def grupo_filtro(titulo, control):
+    """Un filtro del panel: título pequeño y el control debajo."""
+    return html.Div([html.Label(titulo, className="filtro-titulo"), control], className="filtro")
+
+
+def desplegable(identificador):
+    """Desplegable de varias opciones; vacío significa "todos"."""
+    return dcc.Dropdown(id=identificador, options=[], value=[], multi=True, placeholder="All",
+                        className="desplegable")
+
+
+def panel_filtros():
+    """Panel de filtros de la izquierda, común a todas las páginas."""
+    opciones_pista = []
+    for valor, texto, clase in PISTAS_FILTRO:
+        opciones_pista.append({"label": html.Span([html.Span(className="muestra-color " + clase), texto]),
+                               "value": valor})
+    return html.Aside([
+        html.H2("Filters", className="panel-titulo"),
+        grupo_filtro("Runway", dcc.Checklist(id="filtro-pista", options=opciones_pista, value=datos.PISTAS,
+                                             className="casillas")),
+        grupo_filtro("ATOT time range (UTC)", html.Div([
+            dcc.RangeSlider(id="filtro-horas", min=0, max=datos.HORAS_DIA, step=PASO_HORAS,
+                            value=[0, datos.HORAS_DIA], allowCross=False, className="deslizador"),
+            html.Div(id="texto-horas", className="filtro-valor"),
+        ])),
+        grupo_filtro("Airline (first 3 letters of the callsign)", desplegable("filtro-compania")),
+        grupo_filtro("Aircraft type", desplegable("filtro-tipo")),
+        grupo_filtro("Wake category", desplegable("filtro-estela")),
+        grupo_filtro("SID", desplegable("filtro-sid")),
+        html.Button("Reset filters", id="boton-reset", n_clicks=0, className="boton"),
+        html.Div(id="cuenta-despegues", className="cuenta"),
+    ], className="panel-filtros")
+
+
+def layout(disponibles, inicial):
+    """Estructura general de la página."""
+    pestanas = []
+    for valor, titulo in PESTANAS:
+        pestanas.append(dcc.Tab(label=titulo, value=valor, className="pestana", selected_className="pestana-activa"))
+    principal = [dcc.Tabs(id="pestanas", value=PESTANA_OVERVIEW, children=pestanas, className="pestanas"),
+                 dcc.Loading(html.Div(id="contenido-pagina"), type="circle", color=estilo.PRINCIPAL)]
+    if inicial is None:
+        principal = [comun.aviso("There are no results yet. Run main.py to compute them and open the dashboard "
+                                 "again.", "aviso-atencion")]
+    return html.Div([
+        cabecera(disponibles, inicial),
+        html.Div([panel_filtros(), html.Main(principal, className="principal")], className="cuerpo"),
+    ], className="app")
+
+
+def pagina_html():
+    """Plantilla HTML de Dash con las variables CSS de estilo.py dentro (las usa assets/estilo.css)."""
+    return ("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n{%metas%}\n<title>{%title%}</title>\n{%favicon%}\n"
+            "{%css%}\n<style>\n" + estilo.variables_css() + "\n</style>\n</head>\n<body>\n{%app_entry%}\n"
+            "<footer>\n{%config%}\n{%scripts%}\n{%renderer%}\n</footer>\n</body>\n</html>")
+
+
+def filtros_actuales(pistas, horas, companias, tipos, estelas, sids):
+    """Diccionario de filtros que entiende datos.aplicar_filtros (None pasa a lista vacía)."""
+    filtros = {"pistas": pistas, "horas": horas, "companias": companias, "tipos": tipos,
+               "estelas": estelas, "sids": sids}
+    for clave in filtros:
+        if filtros[clave] is None:
+            filtros[clave] = []
+    return filtros
+
+
+# -----------------------------------------------------------------------------
+# Aplicación (se crea una sola vez, al importar este módulo)
+# -----------------------------------------------------------------------------
+
+# Qué periodos tienen resultados, cuál se enseña al abrir y si hay internet para los mapas
+DISPONIBLES = periodos_disponibles()
+INICIAL = periodo_inicial(DISPONIBLES)
+HAY_CONEXION = comprobar_conexion()
+
+app = Dash(__name__, title=TITULO, suppress_callback_exceptions=True)
+app.index_string = pagina_html()
+app.layout = layout(DISPONIBLES, INICIAL)
+
+
+# -----------------------------------------------------------------------------
+# Callbacks: qué se actualiza cuando el usuario cambia algo
+# -----------------------------------------------------------------------------
+
+@callback(
+    Output("filtro-horas", "min"), Output("filtro-horas", "max"), Output("filtro-horas", "marks"),
+    Output("filtro-horas", "value"),
+    Output("filtro-compania", "options"), Output("filtro-compania", "value"),
+    Output("filtro-tipo", "options"), Output("filtro-tipo", "value"),
+    Output("filtro-estela", "options"), Output("filtro-estela", "value"),
+    Output("filtro-sid", "options"), Output("filtro-sid", "value"),
+    Output("filtro-pista", "value"), Output("cobertura", "children"),
+    Input("periodo", "value"), Input("boton-reset", "n_clicks"),
+)
+def preparar_filtros(periodo, pulsaciones):
+    """
+    Al cambiar de periodo o pulsar "Reset filters": pone en los filtros las opciones del periodo (horas,
+    compañías, tipos, estelas y SID) y los deja todos sin elegir. También escribe la cobertura radar.
+    'pulsaciones' no se usa: solo sirve para que el botón lance este callback.
+    """
+    datos_periodo = datos.cargar_periodo(periodo)
+    if datos_periodo is None:
+        sin_horas = [0, datos.HORAS_DIA]
+        return (0, datos.HORAS_DIA, marcas_horas(0, datos.HORAS_DIA), sin_horas,
+                [], [], [], [], [], [], [], [], datos.PISTAS, "")
+
+    # Las horas del deslizador son las de la definición del periodo (04-08: de 04:00 a 08:00)
+    inicio, fin = datos.rango_horas(periodo)
+    opciones = datos.opciones_filtros(datos_periodo)
+    primera, ultima = datos.cobertura_radar(datos_periodo)
+    cobertura = ("Radar detections in this period: " + texto_hora(primera / datos.SEGUNDOS_POR_HORA)
+                 + " - " + texto_hora(ultima / datos.SEGUNDOS_POR_HORA) + " UTC.")
+    # Solo si hay planes del periodo sin ninguna detección (departures_without_radar.csv tiene filas) se
+    # avisa de que faltan: esos despegues no están en las trayectorias y no salen en ninguna página
+    sin_radar = len(datos_periodo["sin_radar"])
+    if sin_radar > 0:
+        cobertura = (cobertura + " " + str(sin_radar) + " departures of this period have no radar data and "
+                     "are not shown.")
+    # El orden es el de los Output de arriba: deslizador, cuatro desplegables (opciones y valor), pistas
+    return (inicio, fin, marcas_horas(inicio, fin), [inicio, fin],
+            opciones["companias"], [], opciones["tipos"], [], opciones["estelas"], [],
+            opciones["sids"], [], datos.PISTAS, cobertura)
+
+
+def datos_filtrados(periodo, pistas, horas, companias, tipos, estelas, sids):
+    """Datos del periodo y datos con los filtros aplicados: (datos_periodo, filtrados), o (None, None)."""
+    datos_periodo = datos.cargar_periodo(periodo)
+    if datos_periodo is None:
+        return None, None
+    filtros = filtros_actuales(pistas, horas, companias, tipos, estelas, sids)
+    return datos_periodo, datos.aplicar_filtros(datos_periodo, filtros)
+
+
+@callback(
+    Output("contenido-pagina", "children"), Output("cuenta-despegues", "children"),
+    Output("texto-horas", "children"),
+    Input("pestanas", "value"), Input("periodo", "value"),
+    ENTRADAS_FILTROS,
+)
+def mostrar_pagina(pestana, periodo, pistas, horas, companias, tipos, estelas, sids):
+    """
+    Dibuja la página de la pestaña elegida con los filtros actuales y cuenta los despegues que quedan.
+    Todas las cifras de todas las páginas salen de la misma tabla filtrada ('filtrados').
+    """
+    datos_periodo, filtrados = datos_filtrados(periodo, pistas, horas, companias, tipos, estelas, sids)
+    if datos_periodo is None:
+        return comun.aviso("This period has no results.", "aviso-atencion"), "", ""
+
+    cuenta = ("Period " + datos.texto_periodo(periodo) + ": " + str(len(filtrados["despegues"])) + " of "
+              + str(len(datos_periodo["despegues"])) + " departures match the filters")
+    texto_horas = "ATOT from " + texto_hora(horas[0]) + " to " + texto_hora(horas[1])
+
+    if pestana == PESTANA_OVERVIEW:
+        inicio, fin = datos.rango_horas(periodo)
+        pagina = overview.contenido(filtrados, HAY_CONEXION, inicio, fin)
+    elif pestana == PESTANA_SEPARATIONS:
+        pagina = separations.contenido(filtrados, datos_periodo, HAY_CONEXION)
+    elif pestana == PESTANA_TURN:
+        pagina = turn.contenido(filtrados, HAY_CONEXION)
+    elif pestana == PESTANA_NADP:
+        pagina = nadp.contenido(filtrados)
+    elif pestana == PESTANA_THRESHOLD:
+        pagina = threshold.contenido(filtrados, HAY_CONEXION)
+    elif pestana == PESTANA_EXPLORER:
+        pagina = explorer.contenido(filtrados, datos_periodo, HAY_CONEXION)
+    else:
+        pagina = methodology.contenido(datos.leer_resumen_decodificacion())
+    return pagina, cuenta, texto_horas
+
+
+@callback(
+    Output(separations.ID_DETALLE, "children"),
+    Input(separations.ID_TABLA, "active_cell"),
+    State("periodo", "value"),
+    prevent_initial_call=True,
+)
+def mostrar_pareja(celda, periodo):
+    """
+    Al pulsar una fila de la tabla de parejas, enseña el detalle de esa pareja. Cada fila de la tabla tiene
+    como identificador ("row_id") la clave del sucesivo de la pareja. Se usan los datos del periodo sin
+    filtrar, para que salgan las dos trayectorias aunque el precedente no cumpla los filtros.
+    """
+    datos_periodo = datos.cargar_periodo(periodo)
+    if datos_periodo is None:
+        return comun.aviso("This period has no results.", "aviso-atencion")
+    if celda is None:
+        return separations.detalle(datos_periodo, None, HAY_CONEXION)
+    return separations.detalle(datos_periodo, celda["row_id"], HAY_CONEXION)
+
+
+@callback(
+    Output(separations.ID_ESTADISTICAS, "children"),
+    Input(separations.ID_AGRUPACION, "value"),
+    State("periodo", "value"),
+    ESTADOS_FILTROS,
+    prevent_initial_call=True,
+)
+def cambiar_agrupacion_separaciones(agrupacion, periodo, pistas, horas, companias, tipos, estelas, sids):
+    """En la página Separations, al elegir otra agrupación, rehace las tablas de estadísticas (con los filtros)."""
+    datos_periodo, filtrados = datos_filtrados(periodo, pistas, horas, companias, tipos, estelas, sids)
+    if datos_periodo is None:
+        return comun.aviso("This period has no results.", "aviso-atencion")
+    return separations.tablas_estadisticas(filtrados["separaciones"], agrupacion)
+
+
+@callback(
+    Output(threshold.ID_AGRUPADAS, "children"),
+    Input(threshold.ID_AGRUPACION, "value"),
+    State("periodo", "value"),
+    ESTADOS_FILTROS,
+    prevent_initial_call=True,
+)
+def cambiar_agrupacion_umbral(agrupacion, periodo, pistas, horas, companias, tipos, estelas, sids):
+    """En la página Threshold, al elegir otra agrupación, rehace la tabla de altitud e IAS por grupo."""
+    datos_periodo, filtrados = datos_filtrados(periodo, pistas, horas, companias, tipos, estelas, sids)
+    if datos_periodo is None:
+        return comun.aviso("This period has no results.", "aviso-atencion")
+    return threshold.tabla_agrupada(filtrados["umbral"], agrupacion)
+
+
+@callback(
+    Output(threshold.ID_SECCION, "children"),
+    Input(threshold.ID_SELECTOR, "value"),
+    State("periodo", "value"),
+    ESTADOS_FILTROS,
+    prevent_initial_call=True,
+)
+def cambiar_pista_umbral(pista, periodo, pistas, horas, companias, tipos, estelas, sids):
+    """En la página Threshold, al elegir otra pista, dibuja su parte con los filtros actuales."""
+    datos_periodo, filtrados = datos_filtrados(periodo, pistas, horas, companias, tipos, estelas, sids)
+    if datos_periodo is None:
+        return comun.aviso("This period has no results.", "aviso-atencion")
+    return threshold.seccion_pista(filtrados, pista, HAY_CONEXION)
+
+
+@callback(
+    Output(explorer.ID_DETALLE, "children"),
+    Input(explorer.ID_SELECTOR, "value"),
+    State("periodo", "value"),
+    prevent_initial_call=True,
+)
+def elegir_vuelo(clave, periodo):
+    """En la página Flight explorer, al elegir otro vuelo, enseña sus datos, su mapa y sus perfiles."""
+    datos_periodo = datos.cargar_periodo(periodo)
+    if datos_periodo is None:
+        return comun.aviso("This period has no results.", "aviso-atencion")
+    return explorer.detalle_vuelo(datos_periodo, clave, HAY_CONEXION)
+
+
+def abrir_navegador():
+    """Abre el dashboard en el navegador por defecto."""
+    webbrowser.open("http://" + HOST + ":" + str(PUERTO) + "/")
+
+
+def servir():
+    """Sirve el dashboard en este ordenador (no vuelve hasta que se para el programa)."""
+    app.run(host=HOST, port=PUERTO, debug=False)
+
+
+def lanzar_dashboard():
+    """
+    Abre el navegador y sirve el dashboard en este ordenador (hasta cerrar la ventana de la consola).
+    El navegador se abre un poco después, cuando el servidor ya está escuchando. La ventana del .exe
+    (lanzador.py) no usa esta función: arranca servir() en otro hilo y abre el navegador ella misma.
+    """
+    threading.Timer(ESPERA_ABRIR_NAVEGADOR_S, abrir_navegador).start()
+    servir()
+
+
+if __name__ == "__main__":
+    lanzar_dashboard()
