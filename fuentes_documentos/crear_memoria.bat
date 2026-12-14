@@ -1,7 +1,8 @@
 @echo off
-rem Genera la memoria (report\Report.pdf) a partir de memoria\memoria.html y el diagrama de flujo del
-rem software (report\Software_flow_P3.pdf) a partir de flujo\software_flow.html, con Microsoft Edge
-rem (viene con Windows). Las figuras que usa la memoria estan en memoria\figuras\.
+rem Genera la memoria (report\Report.pdf) a partir de memoria\memoria.html, el diagrama de flujo del
+rem software (report\Software_flow_P3.pdf) a partir de flujo\software_flow.html y la planificacion
+rem (report\Planning.pdf) a partir de planning\planning.html, con Microsoft Edge (viene con Windows).
+rem Las figuras que usa la memoria estan en memoria\figuras\.
 rem --headless: sin abrir ventana. --no-pdf-header-footer: sin fecha ni ruta en los margenes.
 
 set "REPORT=%~dp0..\report"
@@ -22,9 +23,15 @@ if exist "%REPORT%\Software_flow_P3.pdf" del "%REPORT%\Software_flow_P3.pdf"
 "%EDGE%" --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="%REPORT%\Software_flow_P3.pdf" "%~dp0flujo\software_flow.html"
 if not exist "%REPORT%\Software_flow_P3.pdf" goto error_pdf
 
+rem Planificacion del proyecto (tres paginas A4)
+if exist "%REPORT%\Planning.pdf" del "%REPORT%\Planning.pdf"
+"%EDGE%" --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="%REPORT%\Planning.pdf" "%~dp0planning\planning.html"
+if not exist "%REPORT%\Planning.pdf" goto error_pdf
+
 echo.
 echo Report created: %REPORT%\Report.pdf
 echo Software flow: %REPORT%\Software_flow_P3.pdf
+echo Planning: %REPORT%\Planning.pdf
 pause
 exit /b 0
 
@@ -39,7 +46,7 @@ exit /b 1
 
 :error_pdf
 echo.
-echo ERROR: Edge did not create the PDF (Report.pdf or Software_flow_P3.pdf).
+echo ERROR: Edge did not create the PDF (Report.pdf, Software_flow_P3.pdf or Planning.pdf).
 echo Close any window that has the PDF open and run this file again.
 pause
 exit /b 1
