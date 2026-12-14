@@ -68,6 +68,8 @@ body {
   color: var(--texto-sobre-principal);
   font-weight: 600;
 }
+/* Con el ratón encima del botón elegido, el texto sigue oscuro (si no, cian sobre cian no se lee) */
+.selector-periodo label:has(input:checked):hover { color: var(--texto-sobre-principal); }
 .selector-periodo label:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
 
 /* ---------- Cuerpo: panel de filtros + contenido ---------- */
@@ -329,3 +331,130 @@ body {
   background: var(--control-borde);
   border-radius: var(--radio);
 }
+
+/* ---------- Live replay ---------- */
+.rep-cabecera { display: flex; align-items: center; gap: calc(var(--espacio) * 2); flex-wrap: wrap; }
+.rep-reloj p { margin: 0; }
+.rep-reloj-hora {
+  font-size: 44px;
+  font-weight: 600;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+  line-height: 1.05;
+}
+.rep-reloj-hora small { font-size: var(--tamano-texto); color: var(--texto-suave); letter-spacing: 0; }
+.rep-reloj-velocidad { font-size: var(--tamano-ayuda); color: var(--texto-secundario); margin-top: 2px; }
+.rep-evento {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px var(--espacio-pequeno);
+  border-radius: var(--radio);
+  font-size: var(--tamano-ayuda);
+  border: 1px solid var(--borde);
+}
+.rep-evento-incumplimiento { color: var(--incumple); border-color: var(--incumple); }
+.rep-evento-cercana { color: var(--principal); border-color: var(--principal); }
+.rep-evento-viraje { color: var(--atencion-texto); border-color: var(--atencion-borde); }
+
+.rep-indicadores { display: flex; gap: var(--espacio-pequeno); flex-wrap: wrap; }
+.rep-ind {
+  min-width: 150px;
+  padding: var(--relleno-tarjeta-pequena);
+  background: var(--tarjeta-elevada);
+  border: 1px solid var(--borde);
+  border-left: var(--ancho-franja-kpi) solid var(--control-borde);
+  border-radius: var(--radio);
+}
+.rep-ind-mal { border-left-color: var(--incumple); }
+.rep-ind-estela { border-left-color: var(--atencion-texto); }
+.rep-ind-bien { border-left-color: var(--cumple); }
+.rep-ind-valor { font-size: 22px; font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
+.rep-ind-etiqueta { font-size: var(--tamano-ayuda); color: var(--texto-secundario); }
+
+.rep-controles { display: flex; flex-direction: column; gap: var(--espacio); }
+.rep-fila-controles { display: flex; align-items: center; gap: var(--espacio-pequeno); flex-wrap: wrap; }
+.rep-fila-controles .boton { width: auto; padding: 6px 14px; }
+.rep-boton-play {
+  min-width: 120px;
+  background: var(--principal) !important;
+  color: var(--texto-sobre-principal) !important;
+  border-color: var(--principal) !important;
+  font-weight: 600;
+}
+.rep-desplegable-eventos { flex: 1; min-width: 280px; }
+.rep-barra { padding: 0 var(--espacio-pequeno); }
+
+.rep-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--espacio);
+}
+.rep-lado { display: flex; flex-direction: column; gap: var(--espacio); min-width: 0; }
+.rep-lado .tarjeta { max-height: 330px; overflow-y: auto; }
+
+.rep-tabla { width: 100%; border-collapse: collapse; font-size: var(--tamano-ayuda); }
+.rep-tabla th {
+  text-align: left;
+  color: var(--texto-secundario);
+  font-weight: 600;
+  border-bottom: 1px solid var(--borde);
+  padding: 4px 6px;
+}
+.rep-tabla td { padding: 4px 6px; border-bottom: 1px solid var(--borde); color: var(--texto); white-space: nowrap; }
+.rep-tabla .n { text-align: right; font-variant-numeric: tabular-nums; }
+.rep-vacio { color: var(--texto-suave); font-size: var(--tamano-ayuda); margin: 0; }
+.rep-chip {
+  padding: 1px 8px;
+  border-radius: var(--radio);
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--texto-sobre-principal);
+}
+.rep-chip-bien { background: var(--cumple); }
+.rep-chip-estela { background: var(--atencion-texto); }
+.rep-chip-mal { background: var(--incumple); }
+
+.rep-leyenda {
+  display: flex;
+  gap: var(--espacio);
+  flex-wrap: wrap;
+  margin-top: var(--espacio-pequeno);
+  font-size: var(--tamano-ayuda);
+  color: var(--texto-secundario);
+}
+.rep-leyenda > span { display: inline-flex; align-items: center; gap: 6px; }
+.rep-punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.rep-punto-24l { background: var(--pista-24l); }
+.rep-punto-06r { background: var(--pista-06r); }
+.rep-raya { display: inline-block; width: 22px; height: 3px; border-radius: 2px; }
+.rep-raya-bien { background: var(--cumple); }
+.rep-raya-estela { background: var(--atencion-texto); }
+.rep-raya-mal { background: var(--incumple); }
+
+@media (max-width: 1200px) {
+  .rep-rejilla { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Botón "Watch ... in Live replay" (explorador de vuelos y detalle de una pareja) */
+.fila-boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio);
+  flex-wrap: wrap;
+  margin-bottom: var(--espacio);
+}
+.boton-repeticion {
+  width: auto;
+  padding: 8px 18px;
+  background: var(--principal);
+  color: var(--texto-sobre-principal);
+  border-color: var(--principal);
+  font-weight: 600;
+}
+.boton-repeticion:hover { color: var(--texto-sobre-principal); filter: brightness(1.1); }
+
+/* ---------- 3D view ---------- */
+.vista3d-controles { flex-wrap: wrap; margin-bottom: var(--espacio-pequeno); }
+.vista3d-vuelo { min-width: 280px; flex: 1; }

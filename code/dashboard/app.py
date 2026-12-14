@@ -18,21 +18,26 @@ import threading
 import urllib.request
 import webbrowser
 
+from dash import ClientsideFunction
 from dash import Dash
 from dash import Input
 from dash import Output
 from dash import State
 from dash import callback
+from dash import clientside_callback
 from dash import dcc
 from dash import html
+from dash import no_update
 
 from dashboard import datos
 from dashboard import estilo
+from dashboard.paginas import airspace
 from dashboard.paginas import comun
 from dashboard.paginas import explorer
 from dashboard.paginas import methodology
 from dashboard.paginas import nadp
 from dashboard.paginas import overview
+from dashboard.paginas import replay
 from dashboard.paginas import separations
 from dashboard.paginas import threshold
 from dashboard.paginas import turn
@@ -52,7 +57,11 @@ URL_PRUEBA_MAPA = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.j
 ESPERA_PRUEBA_MAPA_S = 3
 
 # Pestañas: (valor, título)
+ID_SALTO_REPETICION = "salto-repeticion"
+
 PESTANA_OVERVIEW = "overview"
+PESTANA_REPLAY = "replay"
+PESTANA_3D = "vista3d"
 PESTANA_SEPARATIONS = "separations"
 PESTANA_TURN = "turn"
 PESTANA_NADP = "nadp"
@@ -61,6 +70,8 @@ PESTANA_EXPLORER = "explorer"
 PESTANA_METHODOLOGY = "methodology"
 PESTANAS = [
     (PESTANA_OVERVIEW, "Overview"),
+    (PESTANA_REPLAY, "Live replay"),
+    (PESTANA_3D, "3D view"),
     (PESTANA_SEPARATIONS, "Separations"),
     (PESTANA_TURN, "Turn 24L"),
     (PESTANA_NADP, "NADP 24L"),
@@ -84,8 +95,11 @@ ESTADOS_FILTROS = [
 # Deslizador de la franja horaria: pasos de un cuarto de hora y una marca por hora; si la franja es larga
 # (el día entero), una marca cada cuatro horas, porque en el panel de filtros no caben más sin montarse
 PASO_HORAS = 0.25
-HORAS_MAXIMAS_CON_MARCA_CADA_HORA = 8
-MARCA_CADA_CUATRO_HORAS = 4
+# Marcas del deslizador de horas: con el panel de 260 px solo caben unas cinco sin montarse
+HORAS_MAXIMAS_CON_MARCA_CADA_HORA = 4
+MARCA_CADA_DOS_HORAS = 2
+MARCA_CADA_SEIS_HORAS = 6
+HORAS_MAXIMAS_CON_MARCA_CADA_DOS = 8
 MINUTOS_POR_HORA = 60
 
 PISTAS_FILTRO = [("LEBL-24L", "RWY 24L", "muestra-24l"), ("LEBL-06R", "RWY 06R", "muestra-06r")]
@@ -108,10 +122,12 @@ def texto_hora(horas):
 
 
 def marcas_horas(inicio, fin):
-    """Marcas del deslizador: una por hora, o cada cuatro horas si la franja es larga."""
+    """Marcas del deslizador: una por hora, cada dos horas o cada seis (día entero) según lo larga que sea."""
     paso = 1
-    if fin - inicio > HORAS_MAXIMAS_CON_MARCA_CADA_HORA:
-        paso = MARCA_CADA_CUATRO_HORAS
+    if fin - inicio > HORAS_MAXIMAS_CON_MARCA_CADA_DOS:
+        paso = MARCA_CADA_SEIS_HORAS
+    elif fin - inicio > HORAS_MAXIMAS_CON_MARCA_CADA_HORA:
+        paso = MARCA_CADA_DOS_HORAS
     marcas = {}
     for hora in range(inicio, fin + 1, paso):
         marcas[hora] = texto_hora(hora)
@@ -207,6 +223,8 @@ def layout(disponibles, inicial):
         principal = [comun.aviso("There are no results yet. Run main.py to compute them and open the dashboard "
                                  "again.", "aviso-atencion")]
     return html.Div([
+        # Hora a la que tiene que ir la repetición cuando se llega a ella desde otra página
+        dcc.Store(id=ID_SALTO_REPETICION, data=None),
         cabecera(disponibles, inicial),
         html.Div([panel_filtros(), html.Main(principal, className="principal")], className="cuerpo"),
     ], className="app")
@@ -301,8 +319,9 @@ def datos_filtrados(periodo, pistas, horas, companias, tipos, estelas, sids):
     Output("texto-horas", "children"),
     Input("pestanas", "value"), Input("periodo", "value"),
     ENTRADAS_FILTROS,
+    State(ID_SALTO_REPETICION, "data"),
 )
-def mostrar_pagina(pestana, periodo, pistas, horas, companias, tipos, estelas, sids):
+def mostrar_pagina(pestana, periodo, pistas, horas, companias, tipos, estelas, sids, salto):
     """
     Dibuja la página de la pestaña elegida con los filtros actuales y cuenta los despegues que quedan.
     Todas las cifras de todas las páginas salen de la misma tabla filtrada ('filtrados').
@@ -318,6 +337,10 @@ def mostrar_pagina(pestana, periodo, pistas, horas, companias, tipos, estelas, s
     if pestana == PESTANA_OVERVIEW:
         inicio, fin = datos.rango_horas(periodo)
         pagina = overview.contenido(filtrados, HAY_CONEXION, inicio, fin)
+    elif pestana == PESTANA_REPLAY:
+        pagina = replay.contenido(filtrados, HAY_CONEXION, salto)
+    elif pestana == PESTANA_3D:
+        pagina = airspace.contenido(filtrados)
     elif pestana == PESTANA_SEPARATIONS:
         pagina = separations.contenido(filtrados, datos_periodo, HAY_CONEXION)
     elif pestana == PESTANA_TURN:
@@ -410,6 +433,93 @@ def elegir_vuelo(clave, periodo):
     if datos_periodo is None:
         return comun.aviso("This period has no results.", "aviso-atencion")
     return explorer.detalle_vuelo(datos_periodo, clave, HAY_CONEXION)
+
+
+@callback(
+    Output(nadp.ID_PRUEBA, "children"),
+    Input(nadp.ID_UMBRAL, "value"),
+    State("periodo", "value"),
+    ESTADOS_FILTROS,
+    prevent_initial_call=True,
+)
+def probar_umbral_nadp(umbral, periodo, pistas, horas, companias, tipos, estelas, sids):
+    """En la página NADP 24L, al mover el deslizador, clasifica otra vez los despegues con ese umbral."""
+    datos_periodo, filtrados = datos_filtrados(periodo, pistas, horas, companias, tipos, estelas, sids)
+    if datos_periodo is None or len(filtrados["nadp"]) == 0:
+        return comun.aviso("No RWY 24L departures match the current filters.", "aviso-atencion")
+    return nadp.prueba_umbral(filtrados["nadp"], umbral)
+
+
+@callback(
+    Output(threshold.ID_PRUEBA_ANCHO, "children"),
+    Input(threshold.ID_ANCHO, "value"),
+    State("periodo", "value"),
+    ESTADOS_FILTROS,
+    prevent_initial_call=True,
+)
+def probar_ancho_umbral(semiancho, periodo, pistas, horas, companias, tipos, estelas, sids):
+    """En la página Threshold, al mover el deslizador, cuenta los despegues que quedarían fuera con ese ancho."""
+    datos_periodo, filtrados = datos_filtrados(periodo, pistas, horas, companias, tipos, estelas, sids)
+    if datos_periodo is None:
+        return comun.aviso("This period has no results.", "aviso-atencion")
+    return threshold.prueba_ancho(filtrados["umbral"], semiancho)
+
+
+@callback(
+    Output("pestanas", "value", allow_duplicate=True), Output(ID_SALTO_REPETICION, "data", allow_duplicate=True),
+    Input(explorer.ID_VER_REPETICION, "n_clicks"),
+    State(explorer.ID_HORA_VUELO, "data"),
+    prevent_initial_call=True,
+)
+def ver_vuelo_en_repeticion(pulsaciones, hora):
+    """Botón del explorador de vuelos: abre Live replay justo antes del despegue del vuelo elegido."""
+    if not pulsaciones:
+        return no_update, no_update
+    return PESTANA_REPLAY, hora
+
+
+@callback(
+    Output("pestanas", "value", allow_duplicate=True), Output(ID_SALTO_REPETICION, "data", allow_duplicate=True),
+    Input(separations.ID_VER_REPETICION, "n_clicks"),
+    State(separations.ID_HORA_PAREJA, "data"),
+    prevent_initial_call=True,
+)
+def ver_pareja_en_repeticion(pulsaciones, hora):
+    """Botón del detalle de una pareja: abre Live replay justo antes del despegue del precedente."""
+    if not pulsaciones:
+        return no_update, no_update
+    return PESTANA_REPLAY, hora
+
+
+@callback(
+    Output(airspace.ID_GRAFICA, "figure"),
+    Input(airspace.ID_COLOR, "value"), Input(airspace.ID_VUELO, "value"),
+    State("periodo", "value"),
+    ESTADOS_FILTROS,
+    prevent_initial_call=True,
+)
+def cambiar_vista_3d(modo, clave, periodo, pistas, horas, companias, tipos, estelas, sids):
+    """En la página 3D view, al cambiar el color o el vuelo resaltado, dibuja otra vez la figura."""
+    datos_periodo, filtrados = datos_filtrados(periodo, pistas, horas, companias, tipos, estelas, sids)
+    if datos_periodo is None:
+        return no_update
+    return airspace.figura_3d(filtrados, modo, clave)
+
+
+# Live replay: cada fotograma lo calcula el navegador (assets/replay.js, función "avanzar"). Este callback
+# solo le dice a Dash qué entra y qué sale; el orden de los Output es el de la lista que devuelve avanzar().
+# El mapa y el perfil no salen como Output: avanzar() mueve sus puntos directamente (Plotly.restyle).
+clientside_callback(
+    ClientsideFunction(namespace="repeticion", function_name="avanzar"),
+    Output(replay.ID_RELOJ, "children"), Output(replay.ID_TIEMPO, "value"), Output(replay.ID_INTERVALO, "disabled"),
+    Output(replay.ID_PLAY, "children"),
+    Output(replay.ID_AVIONES, "children"), Output(replay.ID_PAREJAS, "children"),
+    Output(replay.ID_INDICADORES, "children"), Output(replay.ID_ESTADO, "data"),
+    Input(replay.ID_INTERVALO, "n_intervals"), Input(replay.ID_TIEMPO, "value"), Input(replay.ID_PLAY, "n_clicks"),
+    Input(replay.ID_VELOCIDAD, "value"), Input(replay.ID_SIGUIENTE, "n_clicks"),
+    Input(replay.ID_ANTERIOR, "n_clicks"), Input(replay.ID_EVENTO, "value"),
+    State(replay.ID_DATOS, "data"), State(replay.ID_ESTADO, "data"),
+)
 
 
 def abrir_navegador():

@@ -27,6 +27,11 @@ from dashboard.paginas import comun
 
 ID_TABLA = "tabla-parejas"
 ID_DETALLE = "detalle-pareja"
+ID_VER_REPETICION = "ver-pareja-repeticion"
+ID_HORA_PAREJA = "hora-pareja"
+
+# Al ver una pareja en la repetición, empieza un poco antes del despegue del precedente
+ANTELACION_REPETICION_S = 20
 
 TEXTO_SI = "Yes"
 TEXTO_NO = "No"
@@ -256,9 +261,15 @@ def detalle(datos_periodo, clave_sucesivo, hay_conexion):
         avisos.append(comun.aviso("At the TWR detection of the follower the leader had already left the analysed "
                                   "zone (above 6000 ft or outside the area): no distance is measured and the "
                                   "pair counts as compliant."))
+    hora = datos.hora_atot_s(pareja["LEADER_ATOT"]) - ANTELACION_REPETICION_S
     return html.Div([
-        html.Div([html.H3("Selected pair: " + nombre, className="detalle-titulo"),
-                  html.P(resumen, className="detalle-resumen")]),
+        html.Div([
+            html.Div([html.H3("Selected pair: " + nombre, className="detalle-titulo"),
+                      html.P(resumen, className="detalle-resumen")]),
+            html.Button("▶  Watch this pair in Live replay", id=ID_VER_REPETICION, n_clicks=0,
+                        className="boton boton-repeticion"),
+            dcc.Store(id=ID_HORA_PAREJA, data=hora),
+        ], className="fila-boton"),
         html.Div(avisos),
         comun.rejilla([
             comun.tarjeta_mapa(

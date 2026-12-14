@@ -8,9 +8,14 @@ Página NADP 24L: procedimiento de reducción de ruido de los despegues por la 2
     - reparto NADP 1 / NADP 2 por compañía, por tipo de avión y por SID (los 10 con más vuelos y el resto en
       "Others") y donut con el reparto de todo el filtro;
     - tabla de sensibilidad al umbral (nadp_sensitivity.csv), con el motivo de los 15 kt;
+    - "prueba otro umbral": un deslizador que vuelve a clasificar los despegues con el umbral elegido y una
+      curva con el % de NADP 1 para todos los umbrales (para ver que alrededor de 15 kt casi no cambia);
     - tabla de vuelos.
 """
 
+import pandas as pd
+import plotly.graph_objects as go
+from dash import dcc
 from dash import html
 
 from dashboard import datos
@@ -39,6 +44,13 @@ COLUMNAS_TABLA = [
     ("NADP", "NADP", "text"),
 ]
 
+# Prueba de otros umbrales (deslizador con su callback en app.py)
+ID_UMBRAL = "nadp-umbral"
+ID_PRUEBA = "nadp-prueba"
+UMBRAL_MINIMO_KT = 0
+UMBRAL_MAXIMO_KT = 40
+PASO_MARCAS_KT = 5
+
 CABECERAS_SENSIBILIDAD = ["Threshold (kt)", "NADP 1", "NADP 2", "Not classified (NA)"]
 TEXTO_SENSIBILIDAD = ("With NADP 1 the IAS is kept between V2 + 10 and V2 + 20 kt up to 3000 ft, so it changes at most "
                       "about 10 kt. A margin of 5 kt is added because the IAS taken may come from a later detection and "
@@ -55,6 +67,90 @@ def tabla_sensibilidad(sensibilidad):
         filas.append([str(fila["THRESHOLD_KT"]), str(fila["NADP_1"]), str(fila["NADP_2"]), str(fila["NA"])])
     return html.Div([html.P(TEXTO_SENSIBILIDAD, className="nota-tabla"),
                      comun.tabla_html(CABECERAS_SENSIBILIDAD, filas)])
+
+
+def reclasificar(nadp, umbral):
+    """
+    Copia de la tabla de NADP clasificada con otro umbral: NADP 1 si la diferencia de IAS es menor que el
+    umbral y NADP 2 si no (la misma regla que funciones/nadp.py). Los que no tienen diferencia siguen en NA.
+    """
+    nueva = nadp.copy()
+    clases = []
+    for diferencia, actual in zip(nueva["IAS_DIFF_KT"], nueva["NADP"]):
+        if pd.isna(diferencia):
+            clases.append(actual)
+        elif diferencia < umbral:
+            clases.append(graficos.NADP_1)
+        else:
+            clases.append(graficos.NADP_2)
+    nueva["NADP"] = clases
+    nueva["THRESHOLD_KT"] = umbral
+    return nueva
+
+
+def cuentas(nadp):
+    """(NADP 1, NADP 2) de una tabla de NADP."""
+    return int((nadp["NADP"] == graficos.NADP_1).sum()), int((nadp["NADP"] == graficos.NADP_2).sum())
+
+
+def curva_umbrales(nadp, umbral):
+    """
+    % de NADP 1 de los despegues clasificados para cada umbral de 0 a 40 kt, con el umbral elegido y el de
+    los cálculos (15 kt) marcados. Donde la curva es plana, el resultado no depende mucho del umbral.
+    """
+    diferencias = nadp["IAS_DIFF_KT"].dropna()
+    umbrales = list(range(UMBRAL_MINIMO_KT, UMBRAL_MAXIMO_KT + 1))
+    porcentajes = []
+    for valor in umbrales:
+        porcentajes.append(100 * (diferencias < valor).sum() / max(len(diferencias), 1))
+    figura = go.Figure()
+    figura.add_scatter(x=umbrales, y=porcentajes, mode="lines", line={"color": estilo.NADP_1, "width": 3},
+                       name="NADP 1", hovertemplate="%{x} kt: %{y:.1f} % NADP 1<extra></extra>")
+    elegido = 100 * (diferencias < umbral).sum() / max(len(diferencias), 1)
+    figura.add_scatter(x=[umbral], y=[elegido], mode="markers+text", text=[format(elegido, ".1f") + " %"],
+                       textposition="top left", marker={"size": 14, "color": estilo.PRINCIPAL},
+                       textfont={"color": estilo.PRINCIPAL}, hoverinfo="skip", name="chosen")
+    graficos.linea_vertical(figura, graficos.umbral_nadp(nadp), "used in the results",
+                            estilo.REFERENCIA_GENERAL, "dash", "bottom right")
+    figura.update_layout(height=estilo.ALTO_GRAFICA, showlegend=False,
+                         xaxis_title="Threshold (kt)", yaxis_title="NADP 1 (% of classified)",
+                         yaxis_range=[0, 100])
+    return figura
+
+
+def prueba_umbral(nadp, umbral):
+    """Resultado de clasificar con el umbral del deslizador: frase con el cambio, histograma y curva."""
+    nueva = reclasificar(nadp, umbral)
+    nadp_1, nadp_2 = cuentas(nueva)
+    antes_1, antes_2 = cuentas(nadp)
+    cambian = abs(nadp_1 - antes_1)
+    frase = ("With " + str(umbral) + " kt: " + str(nadp_1) + " NADP 1 and " + str(nadp_2) + " NADP 2 ("
+             + comun.porcentaje(nadp_1, nadp_1 + nadp_2) + " NADP 1). Compared with the "
+             + comun.numero(graficos.umbral_nadp(nadp), 0, "kt") + " used in the results, " + str(cambian)
+             + " departures change procedure.")
+    return html.Div([
+        html.P(frase, className="nota-tabla"),
+        comun.rejilla([comun.grafica(graficos.histograma_nadp(nueva)), comun.grafica(curva_umbrales(nadp, umbral))]),
+    ])
+
+
+def tarjeta_prueba(nadp):
+    """Tarjeta "Try another threshold" con el deslizador (empieza en el umbral de los resultados)."""
+    umbral = int(graficos.umbral_nadp(nadp))
+    marcas = {}
+    for valor in range(UMBRAL_MINIMO_KT, UMBRAL_MAXIMO_KT + 1, PASO_MARCAS_KT):
+        marcas[valor] = str(valor) + " kt"
+    return comun.tarjeta(
+        "Try another threshold",
+        "Move the slider to classify the departures again with another threshold. The results of the project "
+        "use " + str(umbral) + " kt; the curve shows the share of NADP 1 for every threshold.",
+        html.Div([
+            dcc.Slider(id=ID_UMBRAL, min=UMBRAL_MINIMO_KT, max=UMBRAL_MAXIMO_KT, step=1, value=umbral,
+                       marks=marcas, allow_direct_input=False, className="deslizador"),
+            html.Div(prueba_umbral(nadp, umbral), id=ID_PRUEBA),
+        ]),
+        ancho_completo=True,
+    )
 
 
 def kpis(nadp):
@@ -122,6 +218,7 @@ def contenido(filtrados):
                 "The 10 SIDs with most departures, the rest in Others. At the end of each bar, departures "
                 "flying NADP 1 of the total.",
                 graficos.nadp_por(nadp, "SID", "Departures")),
+            tarjeta_prueba(nadp),
             comun.tarjeta(
                 "Sensitivity to the threshold",
                 "NADP 1 and NADP 2 with a threshold of 10, 15 and 20 kt.",

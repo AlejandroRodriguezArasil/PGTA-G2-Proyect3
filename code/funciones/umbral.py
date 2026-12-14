@@ -27,6 +27,10 @@ pasan lejos del eje; con 150 m entraban todas, también las que ya no pasan por 
 decide las repeticiones (300 m a unos 75 m/s son 3 o 4 muestras de 1 s por avión; más largo, entrarían
 muestras alejadas del DER y más altas). El resumen da, por pista, las aeronaves únicas dentro / total, el % que
 no entra y la media de muestras por aeronave.
+
+THR_MIN_LATERAL_M: de las muestras de 1 s que están a menos de 150 m (antes o después) de la línea del DER,
+la menor separación lateral al eje. No cambia ningún resultado: sirve para que el dashboard pueda probar otros
+anchos del polígono (un avión entra en un polígono de semiancho S si THR_MIN_LATERAL_M <= S).
 """
 
 import pandas as pd
@@ -159,6 +163,7 @@ def paso_por_der(detecciones, pista):
         "THR_SAMPLES_INSIDE": 0,
         "PASSES_THR": False,
         "ALT_ESTIMATED": None,
+        "THR_MIN_LATERAL_M": None,
     }
 
     # Muestras de 1 s del vuelo y, para cada una, su posición respecto al eje de la pista y si cae en el polígono
@@ -174,6 +179,15 @@ def paso_por_der(detecciones, pista):
         laterales.append(lateral)
         if utilidades.punto_en_poligono(x, y, POLIGONO_THR_XY[pista]):
             dentro.append(numero)
+
+    # Menor separación lateral entre las muestras que están a lo largo del rectángulo (±150 m del DER). Con
+    # ella el dashboard sabe si el avión entraría en un polígono más estrecho o más ancho que el de 60 m
+    cercanas = []
+    for numero in range(len(muestras)):
+        if abs(a_lo_largo[numero]) <= LARGO_POLIGONO_M:
+            cercanas.append(abs(laterales[numero]))
+    if len(cercanas) > 0:
+        resultado["THR_MIN_LATERAL_M"] = min(cercanas)
 
     # Muestra elegida: la de dentro del polígono más cercana a la línea del DER; si ninguna entra, la del
     # primer cruce de esa línea (el avión no pasa por el umbral, pero se guardan sus datos igualmente)

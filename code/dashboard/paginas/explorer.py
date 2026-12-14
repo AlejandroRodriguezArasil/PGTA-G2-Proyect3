@@ -22,6 +22,11 @@ from dashboard.paginas import comun
 
 ID_SELECTOR = "selector-vuelo"
 ID_DETALLE = "detalle-vuelo"
+ID_VER_REPETICION = "ver-vuelo-repeticion"
+ID_HORA_VUELO = "hora-vuelo"
+
+# Al ver un vuelo en la repetición, empieza un poco antes de su primera detección
+ANTELACION_REPETICION_S = 20
 
 # Líneas de referencia del perfil de altitud: (altitud en ft, rótulo, posición del rótulo). El de 500 ft va
 # debajo de su línea porque la de 800 ft está muy cerca.
@@ -157,7 +162,12 @@ def detalle_vuelo(datos_periodo, clave, hay_conexion):
                            "instante_s": punto["instante_s"], "valor": punto["ias"]})
     color = estilo.COLOR_PISTA[trayectoria.iloc[0]["RUNWAY"]]
 
-    return comun.rejilla([
+    boton = html.Div([
+        html.Button("▶  Watch this departure in Live replay", id=ID_VER_REPETICION, n_clicks=0,
+                    className="boton boton-repeticion"),
+        dcc.Store(id=ID_HORA_VUELO, data=trayectoria["TIME_S"].min() - ANTELACION_REPETICION_S),
+    ], className="fila-boton")
+    return html.Div([boton, comun.rejilla([
         comun.tarjeta("Flight data", "Data of the flight plan and results of every analysis for this departure.",
                       ficha_vuelo(trayectoria, umbral, viraje, nadp, datos_periodo["separaciones"], clave)),
         comun.tarjeta_mapa(
@@ -173,7 +183,13 @@ def detalle_vuelo(datos_periodo, clave, hay_conexion):
             "IAS profile",
             "Indicated airspeed (BDS 6.0) at each detection, with the same key points.",
             graficos.perfil(trayectoria, "IAS_KT", "IAS", "kt", [], puntos_ias, color)),
-    ])
+        comun.tarjeta_grafica(
+            "How the start of the turn is found",
+            "RA and the change of TTA arrive every 16 s: the turn starts at the first sample with |RA| ≥ 3° and a "
+            "change of TTA ≥ 3° to the same side; then the instant is refined to the second with the heading "
+            "(every 4 s). Dotted lines: ±3°. Only RWY 24L departures.",
+            graficos.deteccion_viraje(trayectoria, viraje), ancho_completo=True),
+    ])])
 
 
 def contenido(filtrados, datos_periodo, hay_conexion):

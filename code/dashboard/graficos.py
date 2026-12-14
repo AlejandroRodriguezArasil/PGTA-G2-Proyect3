@@ -1090,3 +1090,75 @@ def perfil(trayectoria, columna, titulo_y, unidad, lineas, puntos, color):
                          xaxis={"title": "Time (UTC)", "tickformat": FORMATO_HORA_EJE_SEGUNDOS},
                          yaxis={"title": titulo_y + " (" + unidad + ")"})
     return figura
+
+
+# Gráfica de cómo se detecta el inicio del viraje (explorador de vuelos): se enseña desde el despegue hasta un
+# poco después del inicio del giro
+SEGUNDOS_DESPUES_DEL_GIRO = 90
+ALTO_DETECCION_VIRAJE = 470
+
+
+def deteccion_viraje(trayectoria, viraje):
+    """
+    Tres gráficas con el mismo eje de tiempo que enseñan cómo se ha encontrado el inicio del viraje:
+        - RA (alabeo, BDS 5.0, cada 16 s) con la banda de ±3°;
+        - cambio del TTA (derrota, BDS 5.0) respecto a la muestra anterior, con la banda de ±3°;
+        - heading (BDS 6.0, cada 4 s).
+    La línea vertical es el inicio del viraje que ha salido del cálculo (funciones/viraje.py), con su método.
+    """
+    if viraje is None or pd.isna(viraje["TURN_TIME"]):
+        return figura_vacia(ALTO_DETECCION_VIRAJE, "No start of the turn for this flight (only RWY 24L)")
+    hora_giro = datos.hora_atot_s(viraje["TURN_TIME"])
+    tramo = trayectoria[trayectoria["TIME_S"] <= hora_giro + SEGUNDOS_DESPUES_DEL_GIRO]
+
+    figura = make_subplots(rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.06,
+                           subplot_titles=("Roll angle RA (°)", "Change of the true track angle TTA from the "
+                                           "previous sample (°)", "Heading HDG (°)"))
+    color = estilo.PISTA_24L
+
+    con_ra = tramo.dropna(subset=["RA_DEG"])
+    figura.add_trace(go.Scatter(x=segundos_a_fechas(con_ra["TIME_S"]), y=con_ra["RA_DEG"], mode="lines+markers",
+                                line={"color": color}, marker={"size": 8}, name="RA",
+                                hovertemplate="%{x|%H:%M:%S} · RA %{y:.1f}°<extra></extra>"), row=1, col=1)
+
+    # Cambio del TTA entre dos muestras seguidas (llega con el RA, cada 16 s)
+    con_tta = tramo.dropna(subset=["TTA_DEG"])
+    cambios = []
+    anterior = None
+    for tta in con_tta["TTA_DEG"]:
+        if anterior is None:
+            cambios.append(0.0)
+        else:
+            # Diferencia de ángulos entre -180 y 180 (de 359° a 1° son 2°, no -358°)
+            cambios.append((tta - anterior + 180) % 360 - 180)
+        anterior = tta
+    figura.add_trace(go.Bar(x=segundos_a_fechas(con_tta["TIME_S"]), y=cambios, marker_color=estilo.NADP_1,
+                            name="TTA change", hovertemplate="%{x|%H:%M:%S} · %{y:+.1f}°<extra></extra>"),
+                     row=2, col=1)
+
+    con_hdg = tramo.dropna(subset=["HDG_DEG"])
+    figura.add_trace(go.Scatter(x=segundos_a_fechas(con_hdg["TIME_S"]), y=con_hdg["HDG_DEG"], mode="lines+markers",
+                                line={"color": estilo.REFERENCIA_ESTELA}, marker={"size": 5}, name="HDG",
+                                hovertemplate="%{x|%H:%M:%S} · HDG %{y:.1f}°<extra></extra>"), row=3, col=1)
+
+    # Bandas de ±3° (por debajo se considera que el avión aún va recto)
+    for fila in (1, 2):
+        for valor in (-3, 3):
+            figura.add_hline(y=valor, line_dash="dot", line_color=estilo.REFERENCIA_GENERAL,
+                             line_width=estilo.ANCHO_LINEA_REFERENCIA, row=fila, col=1)
+
+    # Inicio del viraje, en las tres gráficas
+    texto = ("start of the turn · " + format(viraje["TURN_ALT_FT"], ".0f") + " ft · method " + str(viraje["METHOD"]))
+    instante = segundos_a_fechas(pd.Series([hora_giro])).iloc[0]
+    for fila in (1, 2, 3):
+        figura.add_vline(x=instante, line_color=estilo.PUNTO_GIRO, line_width=2, row=fila, col=1)
+    # El rótulo va por encima de las tres gráficas, para no taparse con el título de la primera
+    figura.add_annotation(x=instante, y=1.07, xref="x", yref="paper", text=texto, showarrow=False,
+                          xanchor="left", yanchor="bottom", font={"color": estilo.PUNTO_GIRO})
+    figura.update_layout(height=ALTO_DETECCION_VIRAJE, showlegend=False, margin={"t": 75},
+                         xaxis3={"title": "Time (UTC)", "tickformat": FORMATO_HORA_EJE_SEGUNDOS})
+    for anotacion in figura.layout.annotations:
+        if anotacion.text != texto:
+            anotacion.font = {"size": estilo.TAMANO_AYUDA, "color": estilo.TEXTO_SECUNDARIO}
+    return figura
+

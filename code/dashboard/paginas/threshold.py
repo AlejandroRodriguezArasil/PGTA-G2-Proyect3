@@ -9,15 +9,23 @@ pista), con los datos de thr_altitude_speed.csv.
     - selector de pista (24L / 06R) y, para la pista elegida: indicadores, histogramas de altitud (tramos de
       80 ft) y de IAS, altitud por SID, mapa ampliado del DER con el polígono del THR y la muestra tomada de
       cada vuelo, y tabla de vuelos.
-Los dos selectores tienen su propio callback (app.py), que vuelve a llamar a tabla_agrupada o a seccion_pista.
+    - "prueba otro ancho del polígono": un deslizador con el semiancho (a cada lado del eje) que dice cuántos
+      despegues de cada pista quedarían fuera con ese ancho, con la curva de % fuera para todos los anchos y el
+      histograma de la menor separación lateral de cada avión cerca del DER (THR_MIN_LATERAL_M). Es el
+      compromiso del tamaño del filtro que plantea el enunciado, para poder verlo moviendo el ancho.
+Los selectores tienen su propio callback (app.py), que vuelve a llamar a tabla_agrupada, a seccion_pista o a
+prueba_ancho.
 """
 
+import plotly.graph_objects as go
 from dash import dcc
 from dash import html
 
 from dashboard import datos
+from dashboard import estilo
 from dashboard import graficos
 from dashboard.paginas import comun
+from funciones import umbral as calculo_umbral
 
 ID_SELECTOR = "selector-pista-umbral"
 ID_SECCION = "seccion-umbral"
@@ -44,6 +52,15 @@ COLUMNAS_TABLA = [
 CABECERAS_ESTADISTICA = ["Runway", "Departures", "Inside the polygon", "Median (ft)", "P95 (ft)", "P99 (ft)",
                          "Mean (ft)", "Never inside", "Mean 1 s samples inside"]
 DECIMALES_MUESTRAS = 1
+
+# Prueba de otros anchos del polígono (deslizador con su callback en app.py)
+ID_ANCHO = "umbral-ancho"
+ID_PRUEBA_ANCHO = "umbral-prueba-ancho"
+ANCHO_MINIMO_M = 10
+ANCHO_MAXIMO_M = 150
+PASO_ANCHO_M = 5
+PASO_MARCAS_M = 20
+TRAMO_LATERAL_M = 5
 
 # Tabla de altitud e IAS por grupo (selector con su propio callback en app.py): (valor, texto, columna)
 ID_AGRUPACION = "agrupacion-umbral"
@@ -204,6 +221,90 @@ def seccion_pista(filtrados, pista, hay_conexion):
     ])
 
 
+def fuera_con_ancho(umbral, pista, semiancho):
+    """(fuera, total) de despegues de una pista que no entrarían en un polígono de ese semiancho."""
+    de_la_pista = umbral[umbral["RUNWAY"] == pista]
+    laterales = de_la_pista["THR_MIN_LATERAL_M"]
+    fuera = int((laterales.isna() | (laterales > semiancho)).sum())
+    return fuera, len(de_la_pista)
+
+
+def curva_anchos(umbral, semiancho):
+    """% de despegues de cada pista que quedan fuera del polígono para cada semiancho, con el elegido marcado."""
+    figura = go.Figure()
+    anchos = list(range(ANCHO_MINIMO_M, ANCHO_MAXIMO_M + 1, PASO_ANCHO_M))
+    for pista in datos.PISTAS:
+        porcentajes = []
+        for ancho in anchos:
+            fuera, total = fuera_con_ancho(umbral, pista, ancho)
+            porcentajes.append(100 * fuera / max(total, 1))
+        nombre = pista.replace("LEBL-", "RWY ")
+        figura.add_scatter(x=anchos, y=porcentajes, mode="lines+markers", name=nombre,
+                           line={"color": estilo.COLOR_PISTA[pista], "width": 3}, marker={"size": 5},
+                           hovertemplate=nombre + " · ±%{x} m: %{y:.1f} % never inside<extra></extra>")
+    graficos.linea_vertical(figura, semiancho, "±" + str(semiancho) + " m", estilo.PRINCIPAL, "solid")
+    graficos.linea_vertical(figura, calculo_umbral.SEMIANCHO_POLIGONO_M, "used: ±60 m",
+                            estilo.REFERENCIA_GENERAL, "dash", "bottom right")
+    figura.update_layout(height=estilo.ALTO_GRAFICA, xaxis_title="Half-width of the polygon (m)",
+                         yaxis_title="Departures never inside (%)",
+                         legend={"orientation": "h", "y": 1.1, "x": 0})
+    return figura
+
+
+def histograma_lateral(umbral, semiancho):
+    """
+    Histograma de la menor separación lateral de cada despegue cerca del DER (a menos de 150 m de la línea del
+    DER), por pista, con el semiancho elegido: los de la derecha de la línea quedan fuera.
+    """
+    figura = go.Figure()
+    for pista in datos.PISTAS:
+        de_la_pista = umbral[umbral["RUNWAY"] == pista]
+        nombre = pista.replace("LEBL-", "RWY ")
+        figura.add_histogram(x=de_la_pista["THR_MIN_LATERAL_M"], name=nombre,
+                             marker_color=estilo.COLOR_PISTA[pista], xbins={"start": 0, "size": TRAMO_LATERAL_M},
+                             hovertemplate=nombre + " · %{x} m: %{y} departures<extra></extra>")
+    graficos.linea_vertical(figura, semiancho, "±" + str(semiancho) + " m", estilo.PRINCIPAL, "solid")
+    figura.update_layout(height=estilo.ALTO_GRAFICA, barmode="stack",
+                         xaxis_title="Closest lateral distance to the axis near the DER (m)",
+                         yaxis_title="Departures", legend={"orientation": "h", "y": 1.1, "x": 0})
+    return figura
+
+
+def prueba_ancho(umbral, semiancho):
+    """Resultado de un semiancho: frase por pista y las dos gráficas."""
+    frases = []
+    for pista in datos.PISTAS:
+        fuera, total = fuera_con_ancho(umbral, pista, semiancho)
+        frases.append(pista.replace("LEBL-", "RWY ") + ": " + str(fuera) + " of " + str(total)
+                      + " departures never inside (" + comun.porcentaje(fuera, total) + ")")
+    frase = "With ±" + str(semiancho) + " m: " + "; ".join(frases) + "."
+    return html.Div([
+        html.P(frase, className="nota-tabla"),
+        comun.rejilla([comun.grafica(curva_anchos(umbral, semiancho)),
+                       comun.grafica(histograma_lateral(umbral, semiancho))]),
+    ])
+
+
+def tarjeta_prueba_ancho(umbral):
+    """Tarjeta "Try another polygon width" con el deslizador (empieza en los 60 m de los resultados)."""
+    marcas = {}
+    for valor in range(ANCHO_MINIMO_M, ANCHO_MAXIMO_M + 1, PASO_MARCAS_M):
+        marcas[valor] = "±" + str(valor) + " m"
+    return comun.tarjeta(
+        "Try another polygon width",
+        "The THR filter is a rectangle of ±60 m around the runway axis, from 150 m before to 150 m after the "
+        "DER. Move the slider to see how many departures would never be inside with a narrower or wider "
+        "rectangle: the compromise of the filter size.",
+        html.Div([
+            dcc.Slider(id=ID_ANCHO, min=ANCHO_MINIMO_M, max=ANCHO_MAXIMO_M, step=PASO_ANCHO_M,
+                       value=calculo_umbral.SEMIANCHO_POLIGONO_M, marks=marcas, allow_direct_input=False,
+                       className="deslizador"),
+            html.Div(prueba_ancho(umbral, calculo_umbral.SEMIANCHO_POLIGONO_M), id=ID_PRUEBA_ANCHO),
+        ]),
+        ancho_completo=True,
+    )
+
+
 def contenido(filtrados, hay_conexion):
     """Contenido de la página Threshold con los datos ya filtrados."""
     if len(filtrados["despegues"]) == 0:
@@ -216,6 +317,7 @@ def contenido(filtrados, hay_conexion):
             "Altitude over the threshold, both runways",
             "Statistics of the altitude when flying over the DER of each runway and effect of the THR polygon.",
             tabla_estadistica(filtrados["umbral"]), ancho_completo=True),
+        tarjeta_prueba_ancho(filtrados["umbral"]),
         comun.tarjeta(
             "Altitude and IAS over the threshold by group",
             "Median, P95 and mean of the altitude and the IAS of the departures inside the polygon, by SID, "

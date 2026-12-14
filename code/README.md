@@ -49,15 +49,17 @@ resultados/
 dashboard/
   app.py                 creates the dashboard (Dash), its general layout and its callbacks; lanzar_dashboard()
   datos.py               reads the result CSV files of a period and applies the filters
+  repeticion.py          prepares the data of the Live replay page (flights, pairs and events)
   graficos.py            functions that return the Plotly figures
   estilo.py              the only place with colours, fonts and sizes (and the Plotly template)
-  paginas/               one file per page (overview, separations, turn, nadp, threshold, explorer,
-                         methodology) and comun.py with the pieces they share
+  paginas/               one file per page (overview, replay, airspace, separations, turn, nadp, threshold,
+                         explorer, methodology) and comun.py with the pieces they share
   assets/estilo.css      layout of the page, using the CSS variables written by estilo.py
+  assets/replay.js       animation of the Live replay page (it runs in the browser)
 requirements.txt         libraries and versions
 ```
 
-The sources of the documents (report, user manual and software flow diagram) are not part of the program:
+The sources of the documents (report, user manual, software flow diagram and planning) are not part of the program:
 they are in the folder `fuentes_documentos/`, next to `code/` in the repository (see "User manual" and
 "Report" below).
 
@@ -166,7 +168,8 @@ figures in `fuentes_documentos/memoria/figuras/`). To make it again, double-clic
 software flow diagram (`fuentes_documentos/flujo/software_flow.html`) to `report/Software_flow_P3.pdf`.
 
 The delivery folder (`PGTA_Group_02_P3`) has `LEBLDeparturesAnalysis.exe`, `User_Manual.pdf`,
-`GitHub_Link.txt`, `code/` and `report/`, which holds `Report.pdf`, `Software_flow_P3.pdf`, the filled form of the project
+`GitHub_Link.txt`, `code/` and `report/`, which holds `Report.pdf`, `Software_flow_P3.pdf`, `Planning.pdf` (planning of the project, made from
+`fuentes_documentos/planning/planning.html` by the same `crear_memoria.bat`), the filled form of the project
 (`Formulario_P3_G02.ods`, in Spanish, with the image of the THR polygon `THR_polygon_24L_06R.png`),
 `decoding_summary.csv` and one folder per period with a copy of the result files (CSV and KML):
 `full_day/` and `04-08/`, the two the assignment asks for, and also the other 4-hour slots (`00-04/`,
@@ -369,7 +372,10 @@ repetitions: at 160 kt an aircraft flies about 80 m per second, so 300 m give 3 
 
 Columns: CALLSIGN, ATOT, RUNWAY, SID, WAKE, AIRCRAFT_TYPE, THR_TIME, THR_ALT_FT, THR_IAS_KT,
 THR_LATERAL_OFFSET_M (absolute value), THR_DIST_TO_DER_LINE_M, THR_LAT, THR_LON (position of the sample, to
-draw it on the dashboard), THR_SAMPLES_INSIDE, PASSES_THR, ALT_ESTIMATED.
+draw it on the dashboard), THR_SAMPLES_INSIDE, PASSES_THR, ALT_ESTIMATED, THR_MIN_LATERAL_M (the smallest
+lateral distance to the axis among the 1 s samples that are less than 150 m before or after the DER line; it does
+not change any result, it lets the Threshold page try other widths of the polygon: a departure would be inside a
+polygon of half-width W if THR_MIN_LATERAL_M <= W).
 
 ### `nadp_24L.csv`: noise abatement procedure (24L) · `funciones/nadp.py`
 
@@ -530,11 +536,13 @@ python -m dashboard.app
 | Page | Content |
 | --- | --- |
 | Overview | indicators of every analysis, map of all the trajectories by runway, departures per hour, infringements by separation type, donuts of the departures by runway and of the pairs that comply with each minimum |
-| Separations | pairs analysed, LoA infringements, closest distance and pairs with wake separation; summary table (radar / wake / LoA × TWR and TMA infringements and operational losses, "x of N", green if 0, red if not, n/a where it does not apply); donuts of compliance with each minimum; TWR and TMA distance histograms with the 3 NM line; time between departures against TWR distance; LoA compliance by engine class and SID (horizontal bars, "x of N"); statistics of the TWR distance and of the minimum TMA distance (mean, variance, standard deviation, P95, minimum and maximum) and infringing pairs, for all the pairs and by group, with a selector: wake pair, same / different SID, follower company, follower aircraft type, SID pair or runways (the 10 groups with more pairs and the rest in "Others"); table of pairs with the runway of each aircraft; map and distance over time of the pair clicked in the table |
+| Live replay | replay of the period on the map: each departure moves with its callsign, altitude and the tail of its last 2 minutes, and every pair of consecutive departures in the air at the same time is joined by a line with its live distance (green: separated, amber: below its wake minimum, red: below 3 NM). Play / pause, speed (1× to 120×), time bar, "previous / next event" and a list of events to jump to (infringements, the closest pair, turns before 402 ft); live indicators (aircraft in the air, departures so far, closest pair now), tables of the aircraft in the air and of the pairs, and vertical profile (distance from the DER against altitude, with 402, 500, 800, 3000 and 6000 ft). The animation runs in the browser (`assets/replay.js`): positions are interpolated linearly between detections, as in `interpolacion.py`. The official infringements are those of the Separations page |
+| 3D view | every trajectory in 3D (east, north and altitude, in the stereographic plane of the analysis), coloured by runway, NADP, start of the turn or wake category, with the runway, DVOR BCN and radial 234 on the ground; with the start of the turn, the 402 and 500 ft planes over the end of the 24L and the point where each turn starts; a flight can be highlighted |
+| Separations | pairs analysed, LoA infringements, closest distance and pairs with wake separation; summary table (radar / wake / LoA × TWR and TMA infringements and operational losses, "x of N", green if 0, red if not, n/a where it does not apply); donuts of compliance with each minimum; TWR and TMA distance histograms with the 3 NM line; time between departures against TWR distance; LoA compliance by engine class and SID (horizontal bars, "x of N"); statistics of the TWR distance and of the minimum TMA distance (mean, variance, standard deviation, P95, minimum and maximum) and infringing pairs, for all the pairs and by group, with a selector: wake pair, same / different SID, follower company, follower aircraft type, SID pair or runways (the 10 groups with more pairs and the rest in "Others"); table of pairs with the runway of each aircraft; map and distance over time of the pair clicked in the table, with a button that opens the Live replay just before the pair |
 | Turn 24L | turns detected, % in the 402-500 ft window of the SID chart (with the early and late ones), % started below 500 ft, median altitude, R-234 crossings, median radial; map of the starts of turn (Early / In window / Late) with DVOR BCN and R-234; histograms of the altitude (402 and 500 ft lines) and of the radial (234 line); donuts of the window and of the detection method; altitude by SID (one box per SID); sensitivity table (why 3° and 2°); table of departures |
-| NADP 24L | % NADP 1 / NADP 2, threshold (15 kt), median IAS at 800 and 3000 ft, NA; histogram of the IAS difference with the threshold and the two zones; IAS at 800 ft against IAS at 3000 ft with the diagonal; NADP by airline, by aircraft type and by SID (the 10 with most departures and the rest in "Others"; "x of N" = departures flying NADP 1 of the total); donut NADP 1 / NADP 2 / NA; table |
-| Threshold | statistics table of both runways (departures, aircraft inside the polygon / total, median, P95, P99, mean, number and percentage never inside, mean 1 s samples inside); altitude and IAS by SID, company or aircraft type (median, P95, mean; selector); runway selector; indicators, altitude histogram (80 ft steps) and IAS histogram; altitude by SID (one box per SID); close-up map of the DER with the THR polygon, the DER line and the sample taken of each departure; table |
-| Flight explorer | searchable list of flights; flight data (type, wake, engine class, SID and whether it was deduced, ATOT, NADP, threshold, start of turn, R-234, pairs with infringement); map of the trajectory with the key points (threshold, start of turn, 800 ft, 3000 ft); altitude and IAS profiles with the same points |
+| NADP 24L | % NADP 1 / NADP 2, threshold (15 kt), median IAS at 800 and 3000 ft, NA; histogram of the IAS difference with the threshold and the two zones; IAS at 800 ft against IAS at 3000 ft with the diagonal; NADP by airline, by aircraft type and by SID (the 10 with most departures and the rest in "Others"; "x of N" = departures flying NADP 1 of the total); donut NADP 1 / NADP 2 / NA; "Try another threshold": a slider that classifies the departures again with another threshold (0 to 40 kt), with the histogram and the share of NADP 1 for every threshold; sensitivity table; table |
+| Threshold | statistics table of both runways (departures, aircraft inside the polygon / total, median, P95, P99, mean, number and percentage never inside, mean 1 s samples inside); altitude and IAS by SID, company or aircraft type (median, P95, mean; selector); runway selector; indicators, altitude histogram (80 ft steps) and IAS histogram; altitude by SID (one box per SID); close-up map of the DER with the THR polygon, the DER line and the sample taken of each departure; "Try another polygon width": a slider with the half-width of the polygon (10 to 150 m) that gives the departures of each runway never inside, with the curve of % never inside for every width and the histogram of THR_MIN_LATERAL_M; table |
+| Flight explorer | searchable list of flights; flight data (type, wake, engine class, SID and whether it was deduced, ATOT, NADP, threshold, start of turn, R-234, pairs with infringement); map of the trajectory with the key points (threshold, start of turn, 800 ft, 3000 ft); altitude and IAS profiles with the same points; "How the start of the turn is found": RA, change of TTA and heading against time with the ±3° bands and the start found; a button opens the Live replay just before the departure |
 | Methodology | data used with the table of the decoding of each `.ast` file (decoding_summary.csv), preparation (callsign, SID, altitude, projection, interpolation to 1 s), separations (with the wake and LoA tables), start of turn, NADP, threshold (with the corners of the polygon) and limitations |
 
 In the charts by SID (altitude at the start of the turn and over the threshold), each box joins the SIDs with the same
