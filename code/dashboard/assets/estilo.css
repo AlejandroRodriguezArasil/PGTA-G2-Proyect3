@@ -403,6 +403,12 @@ body {
 }
 .rep-tabla td { padding: 4px 6px; border-bottom: 1px solid var(--borde); color: var(--texto); white-space: nowrap; }
 .rep-tabla .n { text-align: right; font-variant-numeric: tabular-nums; }
+/* Recuadro con los datos de un avión al pasar el ratón por encima en el mapa de la repetición */
+.rep-globo {
+  display: none; position: absolute; z-index: 5; pointer-events: none;
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 6px;
+  padding: 6px 10px; font-size: var(--tamano-ayuda); color: var(--texto); line-height: 1.45; white-space: nowrap;
+}
 .rep-vacio { color: var(--texto-suave); font-size: var(--tamano-ayuda); margin: 0; }
 .rep-chip {
   padding: 1px 8px;

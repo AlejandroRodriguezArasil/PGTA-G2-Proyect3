@@ -9,16 +9,20 @@
  *   2. calcula dónde está cada avión a esa hora, interpolando en línea recta entre sus dos detecciones
  *      (como interpolacion.py: posición lineal, altitud lineal, IAS la de la detección anterior);
  *   3. mide la distancia entre las parejas que están en el aire a la vez y la compara con su mínima;
- *   4. mueve los puntos del mapa y del perfil vertical y devuelve el reloj y los paneles.
+ *   4. mueve los aviones del mapa y del perfil vertical y devuelve el reloj y los paneles.
  * Se hace aquí y no en Python porque así no hay una petición al servidor en cada fotograma.
  *
- * Las figuras (mapa y perfil) las crea Python una sola vez, con todas sus trazas ya preparadas pero vacías
- * (TRAZAS_MAPA y TRAZAS_PERFIL dicen en qué orden). En cada fotograma aquí solo se cambian los puntos de
- * esas trazas con Plotly.restyle, sin volver a dibujar el resto (la pista, el fondo, las trayectorias del
- * día). Devolver la figura entera a Dash en cada fotograma obliga al mapa a rehacerlo todo y se queda atrás.
+ * Las dos figuras las crea Python una sola vez con lo que no se mueve (la pista, las trayectorias del día, las
+ * altitudes de referencia). Lo que se mueve se dibuja así:
+ *   - Mapa: Plotly dibuja sus mapas con MapLibre, y aquí se le añaden al mapa de MapLibre dos fuentes GeoJSON
+ *     propias (líneas y puntos) que se cambian en cada fotograma con setData. Primero se hizo con
+ *     Plotly.restyle, pero cada restyle hace que Plotly vuelva a procesar todas las trazas del mapa y es
+ *     lento: a 30x el mapa se quedaba unos segundos de repetición por detrás de las tablas.
+ *     Con setData solo se vuelve a pintar lo que se mueve y llega a tiempo de sobra.
+ *   - Perfil: es una gráfica normal (SVG), así que basta con Plotly.restyle de sus tres trazas vacías.
  *
- * Todo el estado (hora, si está en marcha, velocidad) va en otro dcc.Store, así que si se cambia de
- * pestaña y se vuelve, la repetición sigue donde estaba.
+ * Todo el estado (hora, si está en marcha, velocidad) va en otro dcc.Store que entra y sale del callback,
+ * así que aquí no hace falta guardar nada entre un fotograma y el siguiente (salvo lo del dibujo del perfil).
  */
 
 (function () {
@@ -27,6 +31,12 @@
     // --- Constantes (las mismas que en estilo.py y replay.py) ---
     var COLOR_PISTA = {"24L": "#4D9CFF", "06R": "#FFA23A"};
     var COLOR_TEXTO = "#E2E9F2";
+    var COLOR_FONDO = "#0E1621";
+    // Color de cada pareja según su estado (verde: separada, ámbar: por debajo de su estela, rojo: < 3 NM)
+    var COLOR_ESTADO = {bien: "#4CC98A", estela: "#F0C27A", mal: "#FF6B6B"};
+    var LETRA_MAPA = ["Open Sans Regular", "Arial Unicode MS Regular"];   // la que usa Plotly en sus mapas
+    // Capas propias del mapa de la repetición, en el orden en que se pintan (la última queda encima)
+    var CAPAS_REPETICION = ["rep-lineas", "rep-aviones", "rep-rotulos"];
 
     var MINIMA_RADAR_NM = 3;
     var ESTELA_S = 120;            // segundos de cola que se dibujan detrás de cada avión
@@ -35,17 +45,13 @@
     var PASO_MS_MAXIMO = 1000;     // si la pestaña se queda en segundo plano, no se da un salto enorme
     var SEGUNDOS_EVENTO_VISIBLE = 90;   // el último evento se enseña debajo del reloj durante 90 s
 
-    // Orden de las trazas que se mueven, tal como las crea replay.py (van después de las fijas). Hay que
-    // mantenerlo igual en los dos ficheros.
-    var TRAZAS_MAPA = ["cola_24L", "cola_06R", "linea_bien", "linea_estela", "linea_mal", "morros",
-                       "aviones_24L", "aviones_06R", "rotulo_bien", "rotulo_estela", "rotulo_mal"];
+    // Orden de las trazas que se mueven en el perfil, tal como las crea replay.py (van después de las fijas)
     var TRAZAS_PERFIL = ["cola_24L", "cola_06R", "puntos"];
 
-    // Mientras el navegador está dibujando un fotograma no se le manda otro: se guarda el último que ha
-    // llegado y se dibuja al acabar. Así, en un ordenador lento la animación va a saltos pero nunca se
-    // queda atrás, y al pausar siempre se ve el último fotograma.
-    var dibujando = {"rep-mapa": false, "rep-perfil": false};
-    var pendiente = {"rep-mapa": null, "rep-perfil": null};
+    // Mientras Plotly está dibujando un fotograma del perfil no se le manda otro: se guarda el último que ha
+    // llegado y se dibuja al acabar. Así nunca se queda atrás y al pausar siempre se ve el último fotograma.
+    var dibujandoPerfil = false;
+    var perfilPendiente = null;
 
     // ---------------------------------------------------------------------
     // Utilidades
@@ -136,12 +142,14 @@
         return "bien";
     }
 
-    // Puntos vacíos de una traza (lo que se le cambia en cada fotograma)
-    function puntosVacios(geografica) {
-        if (geografica) {
-            return {lat: [], lon: [], text: [], hovertext: []};
-        }
-        return {x: [], y: [], text: [], hovertext: [], colores: []};
+    // Elementos GeoJSON para el mapa. GeoJSON va en (longitud, latitud), al revés que Plotly.
+    function linea(coordenadas, color, ancho, opacidad) {
+        return {type: "Feature", geometry: {type: "LineString", coordinates: coordenadas},
+                properties: {color: color, ancho: ancho, opacidad: opacidad}};
+    }
+
+    function punto(lat, lon, propiedades) {
+        return {type: "Feature", geometry: {type: "Point", coordinates: [lon, lat]}, properties: propiedades};
     }
 
     // ---------------------------------------------------------------------
@@ -150,10 +158,12 @@
 
     function fotograma(datos, t) {
         var vuelos = datos.vuelos;
-        var mapa = {};
-        TRAZAS_MAPA.forEach(function (nombre) { mapa[nombre] = puntosVacios(true); });
+        var lineas = [];          // colas, rayitas del morro y líneas entre parejas
+        var puntos = [];          // aviones y rótulos con la distancia de cada pareja
         var perfil = {};
-        TRAZAS_PERFIL.forEach(function (nombre) { perfil[nombre] = puntosVacios(false); });
+        TRAZAS_PERFIL.forEach(function (nombre) {
+            perfil[nombre] = {x: [], y: [], text: [], hovertext: [], colores: []};
+        });
 
         var porIndice = {};
         var filasAviones = [];
@@ -171,37 +181,37 @@
             porIndice[v] = p;
             var pista = (vuelo.pista === "06R") ? "06R" : "24L";
 
-            // Cola: las detecciones de los últimos ESTELA_S segundos y la posición actual. Entre un avión y
-            // otro se pone null para que la línea se corte.
-            var cola = mapa["cola_" + pista];
+            // Cola: las detecciones de los últimos ESTELA_S segundos y la posición actual. En el perfil van
+            // todas en la misma traza y entre un avión y otro se pone null para que la línea se corte.
+            var cola = [];
             var colaPerfil = perfil["cola_" + pista];
             for (var i = 0; i <= p.indice; i++) {
                 if (vuelo.t[i] >= t - ESTELA_S) {
-                    cola.lat.push(vuelo.lat[i]);
-                    cola.lon.push(vuelo.lon[i]);
+                    cola.push([vuelo.lon[i], vuelo.lat[i]]);
                     colaPerfil.x.push(vuelo.dist[i]);
                     colaPerfil.y.push(vuelo.alt[i]);
                 }
             }
-            cola.lat.push(p.lat, null);
-            cola.lon.push(p.lon, null);
+            cola.push([p.lon, p.lat]);
+            if (cola.length > 1) {
+                lineas.push(linea(cola, COLOR_PISTA[pista], 2, 0.55));
+            }
             colaPerfil.x.push(p.dist, null);
             colaPerfil.y.push(p.alt, null);
 
             // Morro: una rayita en la dirección en la que va
             var punta = desplazar(p.lat, p.lon, p.rumbo, LARGO_MORRO_NM);
-            mapa.morros.lat.push(p.lat, punta[0], null);
-            mapa.morros.lon.push(p.lon, punta[1], null);
+            lineas.push(linea([[p.lon, p.lat], [punta[1], punta[0]]], COLOR_TEXTO, 2, 0.9));
 
             var altitud = Math.round(p.alt);
             var ias = (p.ias === null) ? "-" : Math.round(p.ias) + " kt";
-            var avion = mapa["aviones_" + pista];
-            avion.lat.push(p.lat);
-            avion.lon.push(p.lon);
-            avion.text.push(vuelo.callsign + "  " + altitud + " ft");
-            avion.hovertext.push("<b>" + vuelo.callsign + "</b> · " + vuelo.tipo + " · " + vuelo.estela
-                                 + "<br>RWY " + vuelo.pista + " · " + vuelo.sid + "<br>" + altitud + " ft · "
-                                 + ias + " · " + p.dist.toFixed(1) + " NM from DER");
+            puntos.push(punto(p.lat, p.lon, {
+                tipo: "avion", color: COLOR_PISTA[pista], colorTexto: COLOR_TEXTO,
+                texto: vuelo.callsign + "  " + altitud + " ft",
+                info: "<b>" + vuelo.callsign + "</b> · " + vuelo.tipo + " · " + vuelo.estela + "<br>RWY "
+                      + vuelo.pista + " · " + vuelo.sid + "<br>" + altitud + " ft · " + ias + " · "
+                      + p.dist.toFixed(1) + " NM from DER"
+            }));
 
             perfil.puntos.x.push(p.dist);
             perfil.puntos.y.push(p.alt);
@@ -223,87 +233,174 @@
             }
             var distancia = Math.hypot(a.x - b.x, a.y - b.y);
             var estado = estadoPareja(distancia, pareja.estela);
-            mapa["linea_" + estado].lat.push(a.lat, b.lat, null);
-            mapa["linea_" + estado].lon.push(a.lon, b.lon, null);
-            mapa["rotulo_" + estado].lat.push((a.lat + b.lat) / 2);
-            mapa["rotulo_" + estado].lon.push((a.lon + b.lon) / 2);
-            mapa["rotulo_" + estado].text.push(distancia.toFixed(1) + " NM");
+            var color = COLOR_ESTADO[estado];
+            var separada = (estado === "bien");
+            lineas.push(linea([[a.lon, a.lat], [b.lon, b.lat]], color, separada ? 2 : 3, separada ? 0.85 : 0.95));
+            puntos.push(punto((a.lat + b.lat) / 2, (a.lon + b.lon) / 2,
+                              {tipo: "rotulo", color: color, colorTexto: color, texto: distancia.toFixed(1) + " NM"}));
             filasParejas.push({pareja: pareja, distancia: distancia, estado: estado, dif: Math.abs(a.alt - b.alt)});
             if (masCercana === null || distancia < masCercana.distancia) {
                 masCercana = {distancia: distancia, estado: estado};
             }
         });
 
+        var mapa = {lineas: {type: "FeatureCollection", features: lineas},
+                    puntos: {type: "FeatureCollection", features: puntos}};
         return {mapa: mapa, perfil: perfil, aviones: filasAviones, parejas: filasParejas,
                 masCercana: masCercana, despegados: despegados, total: vuelos.length};
     }
 
     // ---------------------------------------------------------------------
-    // Dibujo: Plotly.restyle de las trazas que se mueven
+    // Dibujo del mapa: capas propias dentro del mapa de MapLibre de Plotly
     // ---------------------------------------------------------------------
 
-    // Gráfica de Plotly que hay dentro de un dcc.Graph (o null si aún no está dibujada)
-    function grafica(identificador) {
-        var contenedor = document.getElementById(identificador);
-        if (!contenedor) {
-            return null;
-        }
-        var div = contenedor.querySelector(".js-plotly-plot");
-        if (!div || !div.data || !window.Plotly) {
-            return null;
-        }
-        // Mapa que aún está cargando su estilo (las teselas): todavía no se le pueden cambiar las trazas
-        var capa = div._fullLayout && div._fullLayout.map && div._fullLayout.map._subplot;
-        if (capa && capa.map && capa.map.isStyleLoaded && !capa.map.isStyleLoaded()) {
-            return null;
-        }
-        return div;
+    // Mapa de MapLibre que hay dentro del dcc.Graph del mapa (o null si aún no está dibujado). Plotly lo
+    // guarda en _fullLayout.map._subplot.map.
+    function mapaMapLibre() {
+        var contenedor = document.getElementById("rep-mapa");
+        var div = contenedor ? contenedor.querySelector(".js-plotly-plot") : null;
+        var capa = div && div._fullLayout && div._fullLayout.map && div._fullLayout.map._subplot;
+        return (capa && capa.map) ? capa.map : null;
     }
 
-    // Cambia los puntos de las trazas 'nombres' (que empiezan en la posición 'primera' de la figura)
-    function mover(identificador, nombres, puntos, geografica) {
-        var div = grafica(identificador);
-        if (div === null) {
+    // Recuadro con los datos del avión que hay debajo del ratón (lo que en Plotly sería el hover)
+    function anadirGlobo(mapa) {
+        var globo = document.createElement("div");
+        globo.className = "rep-globo";
+        mapa.getContainer().appendChild(globo);
+        mapa.on("mousemove", "rep-aviones", function (evento) {
+            globo.innerHTML = evento.features[0].properties.info;
+            globo.style.left = (evento.point.x + 14) + "px";
+            globo.style.top = (evento.point.y + 14) + "px";
+            globo.style.display = "block";
+            mapa.getCanvas().style.cursor = "pointer";
+        });
+        mapa.on("mouseleave", "rep-aviones", function () {
+            globo.style.display = "none";
+            mapa.getCanvas().style.cursor = "";
+        });
+        mapa.repGlobo = true;
+    }
+
+    // Añade las dos fuentes y las capas la primera vez (y otra vez si Plotly vuelve a crear el mapa o le
+    // cambia el estilo, porque entonces se pierden). El color, el grosor y el texto de cada elemento van en
+    // sus propiedades y las capas los leen de ahí con ["get", ...], así cada fuente es una sola capa.
+    function prepararMapa(mapa) {
+        if (mapa.getSource("rep-lineas")) {
+            subirCapas(mapa);
             return;
         }
-        if (dibujando[identificador]) {
-            pendiente[identificador] = [nombres, puntos, geografica];
+        var vacio = {type: "FeatureCollection", features: []};
+        mapa.addSource("rep-lineas", {type: "geojson", data: vacio});
+        mapa.addSource("rep-puntos", {type: "geojson", data: vacio});
+        mapa.addLayer({
+            id: "rep-lineas", type: "line", source: "rep-lineas", layout: {"line-cap": "round"},
+            paint: {"line-color": ["get", "color"], "line-width": ["get", "ancho"],
+                    "line-opacity": ["get", "opacidad"]}
+        });
+        mapa.addLayer({
+            id: "rep-aviones", type: "circle", source: "rep-puntos", filter: ["==", ["get", "tipo"], "avion"],
+            paint: {"circle-radius": 6, "circle-color": ["get", "color"], "circle-stroke-width": 1,
+                    "circle-stroke-color": COLOR_FONDO}
+        });
+        // Los textos necesitan las letras del estilo del mapa; sin internet el fondo liso no las tiene y los
+        // callsigns solo salen en la tabla. Rótulo de un avión: arriba a la derecha del punto; distancia de
+        // una pareja: centrada en el medio de la línea.
+        if (mapa.getStyle().glyphs) {
+            mapa.addLayer({
+                id: "rep-rotulos", type: "symbol", source: "rep-puntos",
+                layout: {
+                    "text-field": ["get", "texto"], "text-font": LETRA_MAPA,
+                    "text-size": ["match", ["get", "tipo"], "avion", 12, 13],
+                    "text-anchor": ["match", ["get", "tipo"], "avion", "bottom-left", "center"],
+                    "text-offset": ["match", ["get", "tipo"], "avion", ["literal", [0.5, -0.2]], ["literal", [0, 0]]],
+                    "text-allow-overlap": true, "text-ignore-placement": true
+                },
+                paint: {"text-color": ["get", "colorTexto"], "text-halo-color": COLOR_FONDO, "text-halo-width": 1.2}
+            });
+        }
+        if (!mapa.repGlobo) {
+            anadirGlobo(mapa);
+        }
+        subirCapas(mapa);
+    }
+
+    // Plotly añade la capa gris de trayectorias del día (map_layers de replay.py) después de las nuestras, y
+    // otra vez si vuelve a montar el mapa: si no se suben, tapa los aviones, las colas y las líneas. Solo se
+    // mueven cuando otra capa ha quedado encima, para no reordenar el mapa en cada fotograma.
+    function subirCapas(mapa) {
+        var orden = mapa.getLayersOrder();
+        var ultima = orden[orden.length - 1];
+        if (CAPAS_REPETICION.indexOf(ultima) !== -1) {
             return;
         }
-        var primera = div.data.length - nombres.length;
-        var indices = [];
-        var cambios = geografica ? {lat: [], lon: [], text: [], hovertext: []}
-                                 : {x: [], y: [], text: [], hovertext: [], "marker.color": []};
-        nombres.forEach(function (nombre, n) {
-            var traza = puntos[nombre];
-            indices.push(primera + n);
-            if (geografica) {
-                cambios.lat.push(traza.lat);
-                cambios.lon.push(traza.lon);
-            } else {
-                cambios.x.push(traza.x);
-                cambios.y.push(traza.y);
-                cambios["marker.color"].push(traza.colores);
+        CAPAS_REPETICION.forEach(function (capa) {
+            if (mapa.getLayer(capa)) {
+                mapa.moveLayer(capa);
             }
+        });
+    }
+
+    var ultimasCapas = null;
+    var reintento = null;
+
+    function dibujarMapa(capas) {
+        ultimasCapas = capas;
+        try {
+            var mapa = mapaMapLibre();
+            prepararMapa(mapa);
+            mapa.getSource("rep-lineas").setData(capas.lineas);
+            mapa.getSource("rep-puntos").setData(capas.puntos);
+            return;
+        } catch (error) {
+            // Al abrir la página Plotly puede no haber creado aún el mapa, o el mapa estar cargando su estilo
+            // (y entonces addSource falla). Se vuelve a probar en un momento con el último fotograma, para que
+            // los aviones salgan también con la repetición en pausa. Si ya no se está en la página, se deja.
+        }
+        if (reintento === null && document.getElementById("rep-mapa")) {
+            reintento = setTimeout(function () {
+                reintento = null;
+                dibujarMapa(ultimasCapas);
+            }, 300);
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Dibujo del perfil: Plotly.restyle de sus tres trazas que se mueven
+    // ---------------------------------------------------------------------
+
+    function dibujarPerfil(perfil) {
+        var contenedor = document.getElementById("rep-perfil");
+        var div = contenedor ? contenedor.querySelector(".js-plotly-plot") : null;
+        if (!div || !div.data || !window.Plotly) {
+            return;
+        }
+        if (dibujandoPerfil) {
+            perfilPendiente = perfil;
+            return;
+        }
+        var primera = div.data.length - TRAZAS_PERFIL.length;
+        var indices = [];
+        var cambios = {x: [], y: [], text: [], hovertext: [], "marker.color": []};
+        TRAZAS_PERFIL.forEach(function (nombre, n) {
+            var traza = perfil[nombre];
+            indices.push(primera + n);
+            cambios.x.push(traza.x);
+            cambios.y.push(traza.y);
             cambios.text.push(traza.text);
             cambios.hovertext.push(traza.hovertext);
+            cambios["marker.color"].push(traza.colores);
         });
-        dibujando[identificador] = true;
+        dibujandoPerfil = true;
         function terminado() {
-            dibujando[identificador] = false;
-            var siguiente = pendiente[identificador];
-            if (siguiente !== null) {
-                pendiente[identificador] = null;
-                mover(identificador, siguiente[0], siguiente[1], siguiente[2]);
+            dibujandoPerfil = false;
+            if (perfilPendiente !== null) {
+                var siguiente = perfilPendiente;
+                perfilPendiente = null;
+                dibujarPerfil(siguiente);
             }
         }
-        // Al abrir la página, el mapa puede tardar un momento en cargar su estilo (las teselas): si aún no
-        // está listo, restyle falla. No pasa nada: se deja este fotograma y se dibuja el siguiente.
-        try {
-            window.Plotly.restyle(div, cambios, indices).then(terminado, terminado);
-        } catch (error) {
-            dibujando[identificador] = false;
-        }
+        window.Plotly.restyle(div, cambios, indices).then(terminado, terminado);
     }
 
     // ---------------------------------------------------------------------
@@ -452,8 +549,8 @@
         var nuevo = nuevoEstado(disparo, estado, datos, valorBarra, velocidad, eventoElegido);
 
         var resultado = fotograma(datos, nuevo.t);
-        mover("rep-mapa", TRAZAS_MAPA, resultado.mapa, true);
-        mover("rep-perfil", TRAZAS_PERFIL, resultado.perfil, false);
+        dibujarMapa(resultado.mapa);
+        dibujarPerfil(resultado.perfil);
 
         var reloj = "<div class='rep-reloj-hora'>" + textoHora(nuevo.t) + "<small> UTC</small></div>"
                   + "<div class='rep-reloj-velocidad'>" + (nuevo.jugando ? "▶ playing" : "❚❚ paused") + " · "

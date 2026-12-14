@@ -316,19 +316,22 @@ def datos_filtrados(periodo, pistas, horas, companias, tipos, estelas, sids):
 
 @callback(
     Output("contenido-pagina", "children"), Output("cuenta-despegues", "children"),
-    Output("texto-horas", "children"),
+    Output("texto-horas", "children"), Output(ID_SALTO_REPETICION, "data", allow_duplicate=True),
     Input("pestanas", "value"), Input("periodo", "value"),
     ENTRADAS_FILTROS,
     State(ID_SALTO_REPETICION, "data"),
+    prevent_initial_call="initial_duplicate",
 )
 def mostrar_pagina(pestana, periodo, pistas, horas, companias, tipos, estelas, sids, salto):
     """
     Dibuja la página de la pestaña elegida con los filtros actuales y cuenta los despegues que quedan.
     Todas las cifras de todas las páginas salen de la misma tabla filtrada ('filtrados').
+    Si se llega a Live replay desde un botón "Watch in replay", el salto se usa una vez y se borra (si no, al
+    volver a la pestaña la repetición saltaría otra vez a esa hora).
     """
     datos_periodo, filtrados = datos_filtrados(periodo, pistas, horas, companias, tipos, estelas, sids)
     if datos_periodo is None:
-        return comun.aviso("This period has no results.", "aviso-atencion"), "", ""
+        return comun.aviso("This period has no results.", "aviso-atencion"), "", "", None
 
     cuenta = ("Period " + datos.texto_periodo(periodo) + ": " + str(len(filtrados["despegues"])) + " of "
               + str(len(datos_periodo["despegues"])) + " departures match the filters")
@@ -353,7 +356,7 @@ def mostrar_pagina(pestana, periodo, pistas, horas, companias, tipos, estelas, s
         pagina = explorer.contenido(filtrados, datos_periodo, HAY_CONEXION)
     else:
         pagina = methodology.contenido(datos.leer_resumen_decodificacion())
-    return pagina, cuenta, texto_horas
+    return pagina, cuenta, texto_horas, None
 
 
 @callback(
@@ -508,7 +511,8 @@ def cambiar_vista_3d(modo, clave, periodo, pistas, horas, companias, tipos, este
 
 # Live replay: cada fotograma lo calcula el navegador (assets/replay.js, función "avanzar"). Este callback
 # solo le dice a Dash qué entra y qué sale; el orden de los Output es el de la lista que devuelve avanzar().
-# El mapa y el perfil no salen como Output: avanzar() mueve sus puntos directamente (Plotly.restyle).
+# El mapa y el perfil no salen como Output: avanzar() mueve sus puntos directamente (capas de MapLibre en el
+# mapa y Plotly.restyle en el perfil).
 clientside_callback(
     ClientsideFunction(namespace="repeticion", function_name="avanzar"),
     Output(replay.ID_RELOJ, "children"), Output(replay.ID_TIEMPO, "value"), Output(replay.ID_INTERVALO, "disabled"),

@@ -77,62 +77,26 @@ COLOR_EVENTO = {repeticion.EVENTO_INCUMPLIMIENTO: "Infringement", repeticion.EVE
                 repeticion.EVENTO_VIRAJE: "Early turn"}
 
 
-def traza_mapa(modo, color, ancho=2, opacidad=1.0, texto=False, tamano=12):
-    """
-    Traza vacía del mapa para lo que se mueve (el navegador le pone los puntos en cada fotograma). Las líneas
-    llevan el color en 'line' y los puntos en 'marker'; las de solo texto, en 'textfont'.
-    """
-    traza = {"type": "scattermap", "mode": modo, "lat": [], "lon": [], "showlegend": False, "opacity": opacidad}
-    if "lines" in modo:
-        traza["line"] = {"color": color, "width": ancho}
-        traza["hoverinfo"] = "skip"
-    if "markers" in modo:
-        traza["marker"] = {"size": tamano, "color": color}
-        traza["hoverinfo"] = "text"
-    if texto and modo == "text":
-        # Solo texto (la distancia entre una pareja): centrado en su punto y del color de la línea. Sin
-        # marcador, MapLibre no sabe desplazar el texto, así que no se le da posición.
-        traza["textfont"] = {"color": color, "size": 13}
-        traza["hoverinfo"] = "skip"
-    elif texto:
-        traza["textfont"] = {"color": estilo.TEXTO, "size": 12}
-        traza["textposition"] = "top right"
-    return traza
-
-
 def figura_mapa_repeticion(datos_repeticion, hay_conexion):
     """
-    Mapa de la repetición. Primero lo fijo (la pista y, muy tenues, todas las trayectorias del periodo, para
-    ver por dónde van a pasar los aviones) y después las trazas que se mueven, vacías, en el orden de
-    TRAZAS_MAPA de assets/replay.js. uirevision hace que el zoom que elija el usuario no se pierda.
+    Mapa de la repetición con lo que no se mueve: la pista y, muy tenues, todas las trayectorias del periodo
+    (para ver por dónde van a pasar los aviones), como una capa GeoJSON del mapa. Los aviones, sus colas y
+    las líneas entre parejas los añade assets/replay.js directamente al mapa en cada fotograma.
+    uirevision hace que el zoom que elija el usuario no se pierda.
     """
     figura = graficos.figura_mapa(ALTO_MAPA_REPETICION, ZOOM_MAPA_REPETICION, hay_conexion)
-    latitudes = []
-    longitudes = []
+    lineas = []
     for vuelo in datos_repeticion["vuelos"]:
-        latitudes.extend(vuelo["lat"] + [None])
-        longitudes.extend(vuelo["lon"] + [None])
-    figura.add_scattermap(lat=latitudes, lon=longitudes, mode="lines", hoverinfo="skip", showlegend=False,
-                          line={"color": estilo.TEXTO_SUAVE, "width": 1}, opacity=OPACIDAD_TRAYECTORIAS_DIA)
-    figura.update_layout(uirevision="repeticion", showlegend=False,
+        coordenadas = []
+        for latitud, longitud in zip(vuelo["lat"], vuelo["lon"]):
+            coordenadas.append([longitud, latitud])          # GeoJSON va en (longitud, latitud)
+        lineas.append({"type": "Feature", "properties": {},
+                       "geometry": {"type": "LineString", "coordinates": coordenadas}})
+    capa = {"sourcetype": "geojson", "source": {"type": "FeatureCollection", "features": lineas},
+            "type": "line", "color": estilo.TEXTO_SUAVE, "opacity": OPACIDAD_TRAYECTORIAS_DIA,
+            "line": {"width": 1}}
+    figura.update_layout(uirevision="repeticion", showlegend=False, map_layers=[capa],
                          map_center={"lat": CENTRO_REPETICION_LAT, "lon": CENTRO_REPETICION_LON})
-
-    # Lo que se mueve (mismo orden que TRAZAS_MAPA en replay.js)
-    moviles = [
-        traza_mapa("lines", estilo.PISTA_24L, 2, 0.55),                       # cola_24L
-        traza_mapa("lines", estilo.PISTA_06R, 2, 0.55),                       # cola_06R
-        traza_mapa("lines", estilo.CUMPLE, 2, 0.85),                          # linea_bien
-        traza_mapa("lines", estilo.REFERENCIA_LOA, 3, 0.95),                  # linea_estela
-        traza_mapa("lines", estilo.INCUMPLE, 3, 0.95),                        # linea_mal
-        traza_mapa("lines", estilo.TEXTO, 2, 0.9),                            # morros
-        traza_mapa("markers+text", estilo.PISTA_24L, texto=True),             # aviones_24L
-        traza_mapa("markers+text", estilo.PISTA_06R, texto=True),             # aviones_06R
-        traza_mapa("text", estilo.CUMPLE, texto=True),                        # rotulo_bien
-        traza_mapa("text", estilo.REFERENCIA_LOA, texto=True),                # rotulo_estela
-        traza_mapa("text", estilo.INCUMPLE, texto=True),                      # rotulo_mal
-    ]
-    for traza in moviles:
-        figura.add_trace(traza)
     return figura
 
 
