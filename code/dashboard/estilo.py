@@ -159,11 +159,14 @@ FUENTE_VENTANA = "Segoe UI"
 TAMANO_TITULO_VENTANA = 15
 TAMANO_TEXTO_VENTANA = 10
 ANCHO_VENTANA = 640
-ALTO_VENTANA = 400
+ALTO_VENTANA = 460
 MARGEN_VENTANA = 18                       # px alrededor del contenido
 ESPACIO_VENTANA = 10                      # px entre bloques
 LARGO_BARRA_PROGRESO = 600
 ANCHO_TEXTO_VENTANA = 600                 # px a partir de los cuales los textos largos saltan de línea
+ANCHO_TEXTO_RECUADRO = 570                # lo mismo dentro del recuadro del primer paso (con su margen y borde)
+TAMANO_PASO_VENTANA = 12                  # título del recuadro del primer paso
+GROSOR_BORDE_RECUADRO = 2                 # px del borde de acento del recuadro del primer paso
 
 # Colores de los componentes de Dash 4 (sus variables --Dash-*), sacados de la paleta de arriba.
 # "Inverse" es el fondo de los controles y de las listas desplegables.

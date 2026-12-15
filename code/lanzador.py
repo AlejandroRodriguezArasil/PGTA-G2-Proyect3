@@ -3,11 +3,14 @@ lanzador.py
 
 Programa del ejecutable LEBLDeparturesAnalysis.exe (crear_exe.bat lo genera a partir de este fichero).
 Abre una ventana sencilla (tkinter, biblioteca estándar de Python) con el mismo tema oscuro del dashboard:
-    1. Carpeta de los ficheros ASTERIX (.ast): si al lado del .exe está la carpeta "Asterix files - Radar data",
-       se usa esa; si no está, no hay ninguna carpeta elegida ("No folder selected") y un aviso informativo dice
-       que se usarán los datos de radar que lleva el programa (decodificados con este mismo software a partir
-       de los seis .ast del día de prueba). Con el botón "Choose folder" se puede elegir otra carpeta: la
-       ventana enseña su ruta y cuántos .ast tiene. Así la ventana nunca enseña una ruta que no existe.
+    1. Primer paso, en un recuadro resaltado con el color de acento: la carpeta de los ficheros ASTERIX (.ast),
+       que no van en la entrega. Si al lado del .exe está la carpeta "Asterix files -
+       Radar data", se usa esa; si no, no hay ninguna carpeta elegida ("No folder selected"). Con el botón
+       "Choose folder…" se elige la carpeta: la ventana enseña su ruta y cuántos .ast tiene (en verde) o, si no
+       tiene ninguno, un aviso en ámbar. Así la ventana nunca enseña una ruta que no existe. Sin .ast el
+       análisis se puede hacer igual con los datos de radar que lleva el programa (decodificados con este
+       mismo software a partir de los seis .ast del día de prueba), y el texto de debajo de "Run analysis" lo
+       dice antes de empezar.
     2. Botón "Run analysis": en segundo plano (para que la ventana no se quede congelada) decodifica los .ast
        (main.decodificar_asterix), lee los datos y calcula cada periodo (main.cargar_datos y
        main.calcular_periodo), con una barra de progreso y el paso actual (cada fichero y cada periodo).
@@ -94,22 +97,34 @@ class Ventana:
                           background=estilo.PRINCIPAL, bordercolor=estilo.BORDE,
                           lightcolor=estilo.PRINCIPAL, darkcolor=estilo.PRINCIPAL)
 
-    def etiqueta(self, texto, color, tamano, negrita=False):
-        """Etiqueta de texto sobre el fondo de la ventana."""
+    def etiqueta(self, texto, color, tamano, negrita=False, padre=None):
+        """
+        Etiqueta de texto. Sin 'padre' va sobre el fondo de la ventana; con 'padre' (el recuadro del primer
+        paso) va sobre el fondo de ese recuadro y con el ancho de texto de dentro.
+        """
         peso = "normal"
         if negrita:
             peso = "bold"
-        return tk.Label(self.raiz, text=texto, bg=estilo.FONDO, fg=color, anchor="w", justify="left",
-                        font=(estilo.FUENTE_VENTANA, tamano, peso), wraplength=estilo.ANCHO_TEXTO_VENTANA)
+        fondo = estilo.FONDO
+        ancho_texto = estilo.ANCHO_TEXTO_VENTANA
+        if padre is None:
+            padre = self.raiz
+        else:
+            fondo = estilo.TARJETA
+            ancho_texto = estilo.ANCHO_TEXTO_RECUADRO
+        return tk.Label(padre, text=texto, bg=fondo, fg=color, anchor="w", justify="left",
+                        font=(estilo.FUENTE_VENTANA, tamano, peso), wraplength=ancho_texto)
 
-    def boton(self, texto, orden, principal):
+    def boton(self, texto, orden, principal, padre=None):
         """Botón plano: el principal con el color de acento y los demás con el de las tarjetas."""
         fondo = estilo.TARJETA_ELEVADA
         letra = estilo.TEXTO
         if principal:
             fondo = estilo.PRINCIPAL
             letra = estilo.TEXTO_SOBRE_PRINCIPAL
-        return tk.Button(self.raiz, text=texto, command=orden, bg=fondo, fg=letra, activebackground=fondo,
+        if padre is None:
+            padre = self.raiz
+        return tk.Button(padre, text=texto, command=orden, bg=fondo, fg=letra, activebackground=fondo,
                          activeforeground=letra, disabledforeground=estilo.TEXTO_SUAVE, relief="flat",
                          padx=estilo.ESPACIO_VENTANA, pady=estilo.ESPACIO_VENTANA // 2, cursor="hand2",
                          font=(estilo.FUENTE_VENTANA, estilo.TAMANO_TEXTO_VENTANA, "bold"))
@@ -122,22 +137,32 @@ class Ventana:
         self.etiqueta("Separations, start of the turn, NADP and threshold from ASTERIX CAT048 radar data.",
                       estilo.TEXTO_SECUNDARIO, estilo.TAMANO_TEXTO_VENTANA).pack(fill="x", pady=separacion)
 
-        self.etiqueta("Folder with the ASTERIX files (.ast)", estilo.TEXTO, estilo.TAMANO_TEXTO_VENTANA,
-                      True).pack(fill="x")
-        self.texto_carpeta = self.etiqueta("", estilo.TEXTO_SECUNDARIO, estilo.TAMANO_TEXTO_VENTANA)
-        self.texto_carpeta.pack(fill="x")
-        self.texto_ficheros = self.etiqueta("", estilo.TEXTO_SECUNDARIO, estilo.TAMANO_TEXTO_VENTANA)
-        self.texto_ficheros.pack(fill="x", pady=separacion)
-        self.boton_carpeta = self.boton("Choose folder...", self.elegir_carpeta, False)
+        # Primer paso, que tiene que destacar: un recuadro con borde y título del color de acento, con la
+        # explicación, el botón para elegir la carpeta y lo que se ha encontrado en ella
+        recuadro = tk.Frame(self.raiz, bg=estilo.TARJETA, padx=estilo.ESPACIO_VENTANA, pady=estilo.ESPACIO_VENTANA,
+                            highlightthickness=estilo.GROSOR_BORDE_RECUADRO, highlightbackground=estilo.PRINCIPAL,
+                            highlightcolor=estilo.PRINCIPAL)
+        recuadro.pack(fill="x", pady=separacion)
+        self.etiqueta("Step 1 · Choose the folder with the ASTERIX data", estilo.PRINCIPAL,
+                      estilo.TAMANO_PASO_VENTANA, True, recuadro).pack(fill="x")
+        self.etiqueta("The folder must contain the six .ast files of the test day. They are not included in "
+                      "the delivery.", estilo.TEXTO_SECUNDARIO, estilo.TAMANO_TEXTO_VENTANA,
+                      False, recuadro).pack(fill="x", pady=separacion)
+        self.boton_carpeta = self.boton("Choose folder…", self.elegir_carpeta, True, recuadro)
         self.boton_carpeta.pack(anchor="w", pady=separacion)
+        self.texto_carpeta = self.etiqueta("", estilo.TEXTO_SECUNDARIO, estilo.TAMANO_TEXTO_VENTANA, False,
+                                           recuadro)
+        self.texto_carpeta.pack(fill="x")
+        self.texto_ficheros = self.etiqueta("", estilo.TEXTO_SECUNDARIO, estilo.TAMANO_TEXTO_VENTANA, True,
+                                            recuadro)
+        self.texto_ficheros.pack(fill="x")
 
         self.boton_calcular = self.boton("Run analysis", self.empezar, True)
         self.boton_calcular.pack(anchor="w", pady=separacion)
         self.barra = ttk.Progressbar(self.raiz, style="Barra.Horizontal.TProgressbar", mode="determinate",
                                      length=estilo.LARGO_BARRA_PROGRESO)
         self.barra.pack(fill="x")
-        self.texto_paso = self.etiqueta("Press Run analysis to start.", estilo.TEXTO_SECUNDARIO,
-                                        estilo.TAMANO_TEXTO_VENTANA)
+        self.texto_paso = self.etiqueta("", estilo.TEXTO_SECUNDARIO, estilo.TAMANO_TEXTO_VENTANA)
         self.texto_paso.pack(fill="x", pady=separacion)
 
         self.boton_dashboard = self.boton("Open dashboard", self.abrir_dashboard, True)
@@ -148,25 +173,28 @@ class Ventana:
 
     def mostrar_carpeta(self):
         """
-        Escribe la carpeta elegida y cuántos .ast tiene. Sin carpeta, o si no tiene .ast, avisa de que se usarán
-        los datos de radar incluidos en el programa.
+        Escribe la carpeta elegida y cuántos .ast tiene (en verde) o, si no tiene ninguno, un aviso en ámbar.
+        Debajo de "Run analysis" dice qué datos de radar se van a usar: si no hay .ast, que se usarán los ya
+        decodificados que lleva el programa (así queda claro antes de empezar).
         """
+        numero = 0
         if self.carpeta is None:
             self.texto_carpeta.configure(text="No folder selected")
-            self.texto_ficheros.configure(text="The radar data included in the program will be used (decoded "
-                                               "with this same software from the six .ast files of the test "
-                                               "day). To decode other .ast files, use Choose folder...",
-                                          fg=estilo.AVISO_TEXTO)
-            return
-        self.texto_carpeta.configure(text=self.carpeta)
-        numero = len(asterix.ficheros_ast(self.carpeta))
-        if numero > 0:
-            self.texto_ficheros.configure(text=str(numero) + " .ast files found: they will be decoded first.",
-                                          fg=estilo.CUMPLE)
+            self.texto_ficheros.configure(text="")
         else:
-            self.texto_ficheros.configure(text="No .ast files in this folder: the radar data included in the "
-                                               "program will be used (decoded with this same software from "
-                                               "the six .ast files of the test day).", fg=estilo.ATENCION_TEXTO)
+            self.texto_carpeta.configure(text=self.carpeta)
+            numero = len(asterix.ficheros_ast(self.carpeta))
+            if numero > 0:
+                self.texto_ficheros.configure(text=str(numero) + " .ast files found", fg=estilo.CUMPLE)
+            else:
+                self.texto_ficheros.configure(text="No .ast files in this folder. Choose the folder that "
+                                                   "contains the ASTERIX files.", fg=estilo.ATENCION_TEXTO)
+        if numero > 0:
+            self.texto_paso.configure(text="Press Run analysis to decode the .ast files and compute the results.",
+                                      fg=estilo.TEXTO_SECUNDARIO)
+        else:
+            self.texto_paso.configure(text="No .ast files selected: the radar data already decoded from the six "
+                                           ".ast files will be used.", fg=estilo.AVISO_TEXTO)
 
     def elegir_carpeta(self):
         """Ventana de selección de carpeta; si se cancela, se queda la que había (o ninguna)."""

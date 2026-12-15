@@ -110,11 +110,15 @@ How to use it:
 
 1. Double-click `LEBLDeparturesAnalysis.exe`. A window opens with the dark theme of the dashboard (the
    console window stays behind it, with the detailed summary and any error).
-2. **Folder with the ASTERIX files.** If the folder `Asterix files - Radar data` is next to the `.exe`, it is
-   used, and the window shows its path and how many `.ast` files it has. If it is not there, the window says
-   **No folder selected** and a note says that the radar data included in the program will be used (decoded
-   with this same software from the six `.ast` files of the test day). **Choose folder...** selects a folder
-   with other `.ast` files: the window shows its path and how many `.ast` files it has.
+2. **Step 1 · Choose the folder with the ASTERIX data** (the highlighted box at the top of the window). The
+   folder must contain the six `.ast` files of the test day; they are not included in the delivery. Press
+   **Choose folder…** and select it: the window shows its path and, in green, how many `.ast` files it has
+   (for example "6 .ast files found"). If the folder has no `.ast` files, an amber note says so and asks to
+   choose the folder that contains the ASTERIX files. If the folder `Asterix files - Radar data` is next to
+   the `.exe`, it is selected at the start; if not, the window says **No folder selected**. Without `.ast`
+   files the analysis can still be run: the text below **Run analysis** says so before starting ("No .ast
+   files selected: the radar data already decoded from the six .ast files will be used"), and the radar CSV
+   files inside the program (decoded with this same software from the six `.ast` files) are used.
 3. **Run analysis.** The progress bar shows the current step: decoding of each `.ast` file (if there are
    any; the decoded CSV files go to `results/radar_data/`), reading of the data and computation of each
    period. The result files are written in a `results` folder next to the `.exe`, one folder per period
