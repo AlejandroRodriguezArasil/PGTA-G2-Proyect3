@@ -1,9 +1,9 @@
 """
 comun.py
 
-Piezas de la interfaz que usan todas las páginas: tarjetas de indicadores (KPI), tarjetas de gráfica
-con su título y su subtítulo de "cómo leerla", tablas, avisos y textos de porcentaje. Solo construyen
-componentes; el aspecto está en assets/estilo.css (con las variables de estilo.py).
+Piezas de la interfaz que usan todas las páginas: frase de entrada, términos con ayuda, tarjetas de
+indicadores (KPI), tarjetas de gráfica, tablas, avisos y textos de porcentaje. Solo construyen componentes;
+el aspecto está en assets/estilo.css (con las variables de estilo.py).
 """
 
 import math
@@ -21,8 +21,8 @@ ESTADO_MAL = "mal"
 ESTADO_NEUTRO = "neutro"
 TEXTO_ESTADO = {ESTADO_BIEN: "OK", ESTADO_MAL: "Infringement", ESTADO_NEUTRO: ""}
 
-TEXTO_SIN_CONEXION = ("No internet connection: the map background cannot be loaded. The trajectories are "
-                      "drawn on a plain background.")
+TEXTO_SIN_CONEXION = "No internet connection: the maps are drawn on a plain background."
+TEXTO_SIN_DESPEGUES = "No departures match the filters. Press Reset filters in the left panel."
 TEXTO_NO_APLICA = "n/a"
 TEXTO_SI = "Yes"
 TEXTO_NO = "No"
@@ -32,6 +32,37 @@ FALSO = "False"
 # Percentiles que se enseñan en las estadísticas
 PERCENTIL_95 = 0.95
 PERCENTIL_99 = 0.99
+
+# Ayuda de los términos técnicos (sale al pasar el ratón por el término subrayado). Las definiciones son
+# las de la página Methodology, en una frase.
+GLOSARIO = {
+    "DER": "Departure end of the runway: the far end of the runway used for take-off. Distances and the "
+           "threshold values are measured there.",
+    "THR": "Threshold. In this analysis, the end of the departure runway (DER), where altitude and IAS are taken.",
+    "LoA": "Letter of Agreement between LEBL TWR and the Barcelona TMA: minimum distance between consecutive "
+           "departures by engine class and same or different SID. Checked in the TWR zone only.",
+    "NADP": "Noise abatement departure procedure. NADP 1 keeps the speed up to about 3000 ft; NADP 2 "
+            "accelerates from about 800 ft. NADP 2 here if IAS(3000 ft) − IAS(800 ft) is 15 kt or more.",
+    "IAS": "Indicated airspeed in kt, from the Mode S register BDS 6.0.",
+    "TWR": "TWR zone: the first detection of the follower 0.5 NM or more past the DER of its runway. "
+           "Radar, wake and LoA minima apply.",
+    "TMA": "TMA zone: every later detection of the follower while the leader still has radar data. Radar "
+           "and wake minima apply; the closest distance counts.",
+    "R-234": "Radial 234 of the DVOR BCN, from the note of the RWY 24L SID chart. Departures that cross it "
+             "are counted.",
+    "wake": "ICAO wake turbulence category of the flight plan (Super Heavy, Heavy, Medium, Light). It sets "
+            "the wake minimum between leader and follower.",
+    "ATOT": "Actual take-off time, from the flight plan.",
+    "SID": "Standard instrument departure route.",
+    "engine": "Engine class of the course table (HP, R, LP, NR+, NR−, NR). With the SID, it sets the LoA "
+              "minimum.",
+    "loss": "Operational loss of separation: horizontal infringement with less than 1000 ft of altitude "
+            "difference at the same time.",
+    "P95": "95th percentile: 95 % of the values are below it.",
+    "pair": "Two consecutive departures by ATOT, on either runway: the leader and the follower.",
+    "window": "Window of the RWY 24L SID chart: keep the runway heading up to 402 ft and start the turn "
+              "below 500 ft.",
+}
 
 
 def porcentaje(cuenta, total):
@@ -147,17 +178,44 @@ def estado_incumplimientos(cuenta):
     return ESTADO_BIEN
 
 
-def kpi(valor, etiqueta, detalle, estado=ESTADO_NEUTRO):
+def termino(texto, clave=None):
+    """
+    Término técnico con ayuda: subrayado punteado y, al pasar el ratón, su definición del GLOSARIO.
+    'clave' es la entrada del glosario cuando no coincide con el texto (por ejemplo "TWR zone" -> "TWR").
+    """
+    if clave is None:
+        clave = texto
+    return html.Abbr(texto, title=GLOSARIO[clave], className="termino")
+
+
+def intro(hijos):
+    """Frase de entrada de una página: qué enseña y qué se puede hacer en ella."""
+    return html.P(hijos, className="pagina-intro")
+
+
+def kpi(valor, etiqueta, detalle, estado=ESTADO_NEUTRO, con_rotulo=True):
     """
     Tarjeta de indicador: número grande, etiqueta corta y una línea de detalle. Si el estado es bien o mal,
-    lleva además una franja de color y el texto "OK" / "Infringement", para no depender solo del color.
+    lleva además una franja de color y el rótulo "OK" / "Infringement", para no depender solo del color.
+    con_rotulo=False quita el rótulo cuando la etiqueta ya dice "infringements" (sería repetirlo).
     """
     cabecera = [html.Span(etiqueta, className="kpi-etiqueta")]
-    if estado != ESTADO_NEUTRO:
+    if estado != ESTADO_NEUTRO and con_rotulo:
+        cabecera.append(html.Span(TEXTO_ESTADO[estado], className="kpi-estado kpi-estado-" + estado))
+    # La clase "contador" hace que assets/efectos.js suba la cifra de 0 a su valor al aparecer
+    return html.Div([html.Div(cabecera, className="kpi-cabecera"),
+                     html.Div(valor, className="kpi-valor contador"),
+                     html.Div(detalle, className="kpi-detalle")], className="kpi kpi-" + estado)
+
+
+def kpi_grande(valor, etiqueta, detalle, estado=ESTADO_NEUTRO, con_rotulo=True):
+    """Tarjeta de indicador grande (las cuatro cifras principales del Overview): como kpi(), más grande."""
+    cabecera = [html.Span(etiqueta, className="heroe-etiqueta")]
+    if estado != ESTADO_NEUTRO and con_rotulo:
         cabecera.append(html.Span(TEXTO_ESTADO[estado], className="kpi-estado kpi-estado-" + estado))
     return html.Div([html.Div(cabecera, className="kpi-cabecera"),
-                     html.Div(valor, className="kpi-valor"),
-                     html.Div(detalle, className="kpi-detalle")], className="kpi kpi-" + estado)
+                     html.Div(valor, className="heroe-valor contador"),
+                     html.Div(detalle, className="heroe-detalle")], className="heroe heroe-" + estado)
 
 
 def fila_kpis(tarjetas):
@@ -173,12 +231,17 @@ def fila_kpis(tarjetas):
 
 
 def tarjeta(titulo, subtitulo, contenido, ancho_completo=False):
-    """Tarjeta con título, subtítulo de una línea ("cómo leerla") y su contenido debajo."""
+    """
+    Tarjeta con título, subtítulo corto (cómo leerla, solo si hace falta: None para no ponerlo) y su
+    contenido debajo.
+    """
     clase = "tarjeta"
     if ancho_completo:
         clase = "tarjeta tarjeta-completa"
-    cabecera = html.Div([html.H3(titulo, className="tarjeta-titulo"),
-                         html.P(subtitulo, className="tarjeta-subtitulo")], className="tarjeta-cabecera")
+    textos = [html.H3(titulo, className="tarjeta-titulo")]
+    if subtitulo is not None:
+        textos.append(html.P(subtitulo, className="tarjeta-subtitulo"))
+    cabecera = html.Div(textos, className="tarjeta-cabecera")
     return html.Div([cabecera, contenido], className=clase)
 
 
@@ -217,8 +280,7 @@ def aviso_sin_conexion(hay_conexion):
 
 def sin_despegues():
     """Contenido de una página cuando los filtros no dejan ningún despegue."""
-    return html.Div(aviso("No departures match the current filters. Change them or press \"Reset filters\".",
-                          "aviso-atencion"), className="pagina")
+    return html.Div(aviso(TEXTO_SIN_DESPEGUES, "aviso-atencion"), className="pagina")
 
 
 def pagina(hijos):
@@ -226,23 +288,21 @@ def pagina(hijos):
     return html.Div(hijos, className="pagina")
 
 
-# -----------------------------------------------------------------------------
 # Tablas
-# -----------------------------------------------------------------------------
 
 def tabla_datos(identificador, filas, columnas, anchas=None):
     """
-    Tabla de datos (DataTable): se puede ordenar, filtrar y exportar a CSV. Los textos no se cortan (las
-    celdas saltan de línea) y al pasar el ratón por una celda se ve su texto entero.
+    Tabla de datos (DataTable) que se puede ordenar, filtrar y exportar a CSV. Al pasar el ratón por una
+    celda se ve su texto entero.
     'filas' es una lista de diccionarios y 'columnas', una lista de (identificador, título, tipo).
-    'anchas' es la lista de columnas con textos largos, que llevan un ancho mínimo mayor y no saltan de línea.
-    Si aun así la tabla no cabe, se desplaza en horizontal con la barra de debajo (estilo.css).
+    'anchas' son las columnas de texto largo: llevan un ancho mínimo mayor y no saltan de línea.
+    Si la tabla no cabe, se desplaza en horizontal dentro de su tarjeta.
     Las filas con RESULT = "Infringement" salen resaltadas (estilo.TABLA_DATOS_CONDICIONALES).
     """
     anchos = []
     if anchas is not None:
         for columna in anchas:
-            # Ancho fijo y sin salto de línea, para que "Medium -> Medium" no haga la fila muy alta
+            # Ancho fijo y sin salto de línea, para que "Medium → Medium" no haga la fila muy alta
             anchos.append({"if": {"column_id": columna}, "minWidth": estilo.ANCHO_COLUMNA_ANCHA,
                            "whiteSpace": "nowrap"})
 
@@ -266,7 +326,7 @@ def tabla_datos(identificador, filas, columnas, anchas=None):
         columns=lista_columnas,
         sort_action="native",
         filter_action="native",
-        filter_options={"placeholder_text": "Filter"},
+        filter_options={"placeholder_text": "Filter..."},
         page_action="native",
         page_size=estilo.FILAS_POR_PAGINA_TABLA,
         export_format="csv",
@@ -286,8 +346,8 @@ def tabla_datos(identificador, filas, columnas, anchas=None):
 def filas_tabla(tabla, columnas, decimales):
     """
     Pasa una tabla de pandas a la lista de diccionarios de tabla_datos, solo con las columnas indicadas.
-    Los números se redondean a 'decimales', los vacíos quedan como None (celda vacía) y los True / False
-    del CSV se escriben "Yes" / "No", que se leen mejor.
+    Los números se redondean a 'decimales', los vacíos quedan como None y los True / False del CSV se
+    escriben "Yes" / "No".
     """
     filas = []
     for indice in tabla.index:

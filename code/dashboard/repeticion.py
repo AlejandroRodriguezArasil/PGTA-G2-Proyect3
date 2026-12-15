@@ -38,6 +38,10 @@ MARGEN_FIN_S = 30
 # Al saltar a un evento, la repetición empieza unos segundos antes para ver cómo se llega a él
 ANTELACION_EVENTO_S = 45
 
+# Al abrir la página, la repetición se pone en el tramo de 10 minutos con más despegues, para no empezar
+# con el cielo vacío
+SEGUNDOS_TRAMO_TRAFICO = 600
+
 # Nombres cortos de las pistas (los que se ven en el mapa)
 NOMBRE_PISTA = {planes.PISTA_24L: "24L", planes.PISTA_06R: "06R"}
 
@@ -182,8 +186,8 @@ def eventos_separacion(separaciones):
                          pareja["FOLLOWER_CALLSIGN"])
     if mejor is not None and mejor[1] is not None:
         eventos.append({"t": mejor[1], "tipo": EVENTO_MAS_CERCANA,
-                        "texto": ("Closest pair of the period: " + mejor[2] + " → " + mejor[3] + " ("
-                                  + format(mejor[0], ".2f") + " NM)")})
+                        "texto": (mejor[2] + " → " + mejor[3] + ", " + format(mejor[0], ".2f")
+                                  + " NM, the closest of the period")})
     return eventos
 
 
@@ -196,14 +200,32 @@ def eventos_viraje(viraje):
         if hora is None:
             continue
         eventos.append({"t": hora, "tipo": EVENTO_VIRAJE,
-                        "texto": (fila["CALLSIGN"] + " starts the turn at "
-                                  + format(fila["TURN_ALT_FT"], ".0f") + " ft (before 402 ft)")})
+                        "texto": (fila["CALLSIGN"] + " at " + format(fila["TURN_ALT_FT"], ".0f")
+                                  + " ft (below 402 ft)")})
     return eventos
 
 
 def hora_evento(evento):
     """Hora de un evento (para ordenarlos)."""
     return evento["t"]
+
+
+def momento_con_trafico(despegues):
+    """
+    Momento en que empieza la repetición: el despegue del medio del tramo de 10 minutos con más despegues.
+    Para entonces los primeros del tramo ya están en el aire y los demás salen enseguida.
+    """
+    horas = sorted(despegues["ATOT_S"].dropna())
+    mejor_inicio = 0
+    mejor_cuenta = 0
+    for inicio in range(len(horas)):
+        fin = inicio
+        while fin < len(horas) and horas[fin] < horas[inicio] + SEGUNDOS_TRAMO_TRAFICO:
+            fin = fin + 1
+        if fin - inicio > mejor_cuenta:
+            mejor_inicio = inicio
+            mejor_cuenta = fin - inicio
+    return horas[mejor_inicio + mejor_cuenta // 2]
 
 
 def preparar(filtrados):
@@ -235,5 +257,6 @@ def preparar(filtrados):
         return {"vuelos": [], "parejas": [], "eventos": [], "inicio": 0, "fin": 1, "arranque": 0}
     inicio = trayectorias["TIME_S"].min() - MARGEN_INICIO_S
     fin = trayectorias["TIME_S"].max() + MARGEN_FIN_S
+    arranque = min(max(momento_con_trafico(filtrados["despegues"]), inicio), fin)
     return {"vuelos": vuelos, "parejas": parejas, "eventos": eventos,
-            "inicio": math.floor(inicio), "fin": math.ceil(fin), "arranque": math.floor(inicio)}
+            "inicio": math.floor(inicio), "fin": math.ceil(fin), "arranque": math.floor(arranque)}

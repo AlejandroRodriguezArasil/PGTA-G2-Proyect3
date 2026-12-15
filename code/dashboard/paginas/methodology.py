@@ -16,7 +16,7 @@ CABECERAS_ESTELA = ["Leader → follower", "Heavy", "Medium", "Light"]
 FILAS_ESTELA = [
     ["Super Heavy", "6 NM (2 min)", "7 NM (3 min)", "8 NM (3 min)"],
     ["Heavy", "4 NM (no time)", "5 NM (2 min)", "6 NM (2 min)"],
-    ["Medium", "—", "—", "5 NM (2 min)"],
+    ["Medium", "n/a", "n/a", "5 NM (2 min)"],
 ]
 
 CABECERAS_LOA = ["Leader → follower", "HP", "R", "LP", "NR+", "NR-", "NR"]
@@ -112,6 +112,8 @@ def tabla_poligono():
 def contenido(resumen_decodificacion):
     """Contenido de la página Methodology. 'resumen_decodificacion' es la tabla de decoding_summary.csv."""
     return comun.pagina([
+        comun.intro("Data sources and how each parameter is computed. The text does not depend on the period "
+                    "or the filters."),
         seccion("1. Data", [
             lista([
                 "Radar: ASTERIX CAT048 messages of the Barcelona radar for the whole test day, in six files "
@@ -129,8 +131,8 @@ def contenido(resumen_decodificacion):
                 "other runways are not taken into account.",
                 "Tables of the course: aircraft classification by engine (HP, NR, NR+, NR-, LP; a type that is "
                 "not in the table is R, jet) and the two tables of SIDs considered the same SID (24L and 06R).",
-                "Periods, chosen by the ATOT of the flight plan: the full day (00:00-24:00) and the six 4-hour "
-                "slots of the radar files (00:00-04:00 to 20:00-24:00). A pair whose two departures are in "
+                "Periods, chosen by the ATOT of the flight plan: the full day (00:00–24:00) and the six 4-hour "
+                "slots of the radar files (00:00–04:00 to 20:00–24:00). A pair whose two departures are in "
                 "different slots only counts in the full day. "
                 "A departure with no radar detection at all is not shown, and the header of the dashboard "
                 "says how many there are (none with the data of the test day).",
@@ -166,7 +168,7 @@ def contenido(resumen_decodificacion):
                 "is left without SID.",
                 "Altitudes are always QNH corrected (Project 2 decoder, below 6000 ft). For a departure with no "
                 "corrected altitude at all, the QNH is the median of the non-standard pressure settings "
-                "(1013-1013.5 hPa is standard) sent by the other aircraft in the 10 minutes before its ATOT; "
+                "(1013–1013.5 hPa is standard) sent by the other aircraft in the 10 minutes before its ATOT; "
                 "if there is none, the last one sent before the ATOT, if it is not more than 60 minutes old "
                 "(the QNH changes slowly and the airport publishes it every 30 minutes). Same formula: "
                 "FL × 100 + (QNH − 1013.25) × 30 ft. These altitudes are marked as estimated.",
@@ -184,9 +186,9 @@ def contenido(resumen_decodificacion):
                 "Pairs: all the departures of RWY 24L and 06R sorted by ATOT, each one with the next one, "
                 "whatever the runway (the two runways share the same departure airspace).",
                 "TWR zone: the first detection of the follower past the end of its runway (DER), at 0.5 NM or "
-                "more from that DER and moving away from it. Radar, wake and LoA minimums apply.",
+                "more from that DER and moving away from it. Radar, wake and LoA minima apply.",
                 "TMA zone: every later detection of the follower while the leader has data. Radar and wake "
-                "minimums apply, and only the minimum distance of the pair is counted.",
+                "minima apply, and only the closest distance of the pair is counted.",
                 "The position of the leader at the time of each detection of the follower is interpolated "
                 "linearly between its detections before and after; its altitude is that of its previous "
                 "detection plus IVV × elapsed time. If the leader has no detection after that time but its last "
@@ -211,12 +213,12 @@ def contenido(resumen_decodificacion):
             html.H4("LoA separation, same SID / different SID (NM)", className="metodo-subtitulo"),
             comun.tabla_html(CABECERAS_LOA, FILAS_LOA),
         ]),
-        seccion("4. Start of the turn on RWY 24L and radial 234", [
+        seccion("4. Start of the turn on RWY 24L and R-234 (DVOR BCN)", [
             lista([
                 "Start of the turn, in the order of the assignment: comparing RA and TTA at the time t and at "
                 "t + 16 s, the first BDS 5.0 sample with |roll angle| ≥ 3° whose true track angle has also "
                 "changed at least 3° from the previous sample, to the same side as the roll angle. A roll that "
-                "only corrects the drift with crosswind (the nose turns 2-4° but the track stays on the runway "
+                "only corrects the drift with crosswind (the nose turns 2–4° but the track stays on the runway "
                 "heading) is not a turn. The sample also counts if the whole roll fits before the next sample "
                 "(wings almost level again and track changed at least 3°). Last case, only when a sample is "
                 "missing: if more than 20 s pass between two samples (16 s plus one antenna turn, so the BDS "
@@ -250,7 +252,7 @@ def contenido(resumen_decodificacion):
             lista([
                 "IAS (BDS 6.0) at the first 1 s sample with corrected altitude ≥ 800 ft and ≥ 3000 ft; if that "
                 "sample has no IAS, the next valid one. The time and altitude taken are kept.",
-                "NADP 1 keeps the speed at V2 + 10-20 kt up to about 3000 ft, so the difference IAS(3000) − "
+                "NADP 1 keeps the speed at V2 + 10–20 kt up to about 3000 ft, so the difference IAS(3000) − "
                 "IAS(800) stays below about 10 kt; NADP 2 accelerates from about 800 ft.",
                 "Threshold: 15 kt. With NADP 1 the IAS stays between V2 + 10 and V2 + 20 kt, so it changes at "
                 "most about 10 kt; 5 kt are added because the IAS taken may come from a later detection and the "

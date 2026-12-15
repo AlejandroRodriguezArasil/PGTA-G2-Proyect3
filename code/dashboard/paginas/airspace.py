@@ -1,8 +1,8 @@
 """
 airspace.py
 
-Página 3D view: las trayectorias de los despegues en 3D (este, norte y altitud), para ver de un vistazo cómo
-suben y giran. Se puede girar, acercar y elegir de qué color va cada trayectoria:
+Página 3D view: las trayectorias de los despegues en 3D (este, norte y altitud), para ver cómo suben y
+giran. Se puede girar, acercar y elegir de qué color va cada trayectoria:
     - por pista (24L / 06R);
     - por NADP (24L: NADP 1 / NADP 2 / sin clasificar);
     - por el inicio del viraje (24L: antes de 402 ft, dentro de la ventana, después de 500 ft), con el punto
@@ -49,7 +49,7 @@ COLOR_GRIS = estilo.NO_APLICA_DONUT
 MODOS = [
     ("pista", "Runway"),
     ("nadp", "NADP (24L)"),
-    ("viraje", "Start of the turn (24L)"),
+    ("viraje", "Start of turn (24L)"),
     ("estela", "Wake category"),
 ]
 MODO_INICIAL = "pista"
@@ -60,7 +60,7 @@ CLASES = {
     "nadp": [(graficos.NADP_1, "NADP 1", estilo.NADP_1), (graficos.NADP_2, "NADP 2", estilo.NADP_2),
              (datos.NO_APLICA, "Not classified / RWY 06R", COLOR_GRIS)],
     "viraje": [(viraje.VENTANA_ANTES, "Before 402 ft (early)", estilo.VIRAJE_PRONTO),
-               (viraje.VENTANA_DENTRO, "402-500 ft (in window)", estilo.CUMPLE),
+               (viraje.VENTANA_DENTRO, "402–500 ft (in window)", estilo.CUMPLE),
                (viraje.VENTANA_DESPUES, "500 ft or above (late)", estilo.INCUMPLE),
                (datos.NO_APLICA, "No turn / RWY 06R", COLOR_GRIS)],
     "estela": [("Super Heavy", "Super Heavy", estilo.INCUMPLE), ("Heavy", "Heavy", estilo.NADP_2),
@@ -132,7 +132,7 @@ def trazas_suelo():
     return [
         go.Scatter3d(x=[x_24l, x_06r], y=[y_24l, y_06r], z=[0, 0], mode="lines", name="RWY 24L / 06R",
                      line={"color": estilo.PISTA_DIBUJO, "width": 9}, hoverinfo="name"),
-        go.Scatter3d(x=[x_dvor, x_costa], y=[y_dvor, y_costa], z=[0, 0], mode="lines", name="Radial 234 (DVOR BCN)",
+        go.Scatter3d(x=[x_dvor, x_costa], y=[y_dvor, y_costa], z=[0, 0], mode="lines", name="R-234 (DVOR BCN)",
                      line={"color": estilo.RADIAL_234, "width": 4, "dash": "dash"}, hoverinfo="name"),
         go.Scatter3d(x=[x_dvor], y=[y_dvor], z=[0], mode="markers+text", name="DVOR BCN", text=["DVOR BCN"],
                      showlegend=False,
@@ -231,16 +231,16 @@ def contenido(filtrados):
         html.Span("Colour by", className="selector-etiqueta"),
         dcc.RadioItems(id=ID_COLOR, options=opciones_modo, value=MODO_INICIAL, inline=True,
                        className="selector-periodo"),
-        dcc.Dropdown(id=ID_VUELO, options=opciones_vuelo, value=None, placeholder="Highlight a flight...",
+        dcc.Dropdown(id=ID_VUELO, options=opciones_vuelo, value=None, placeholder="Highlight a departure...",
                      className="desplegable vista3d-vuelo"),
     ], className="selector-pagina vista3d-controles")
 
     return comun.pagina([
+        comun.intro(["Trajectories up to 6000 ft in the stereographic plane of the analysis. Drag to rotate, "
+                     "scroll to zoom and double click to reset. Colour by start of turn to see the 402–500 ft ",
+                     comun.termino("window"), "."]),
         comun.tarjeta(
-            "Departures in 3D",
-            "Every radar detection up to 6000 ft, in the same stereographic plane (NM) used by the analysis. "
-            "Drag to rotate, scroll to zoom, double click to reset. Colour by start of the turn to see the "
-            "402-500 ft window of the SID chart over the end of RWY 24L and where each turn starts.",
+            "Departures in 3D", None,
             html.Div([controles,
                       dcc.Graph(id=ID_GRAFICA, figure=figura_3d(filtrados, MODO_INICIAL, None),
                                 config=estilo.CONFIG_GRAFICA, className="grafica")]),

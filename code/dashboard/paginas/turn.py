@@ -29,7 +29,7 @@ COLUMNAS_TABLA = [
     ("WAKE", "Wake", "text"),
     ("TURN_TIME", "Start of turn", "text"),
     ("TURN_ALT_FT", "Altitude (ft)", "numeric"),
-    ("TURN_WINDOW", "Window 402-500 ft", "text"),
+    ("TURN_WINDOW", "Window 402–500 ft", "text"),
     ("TURN_BELOW_500FT", "Below 500 ft", "text"),
     ("METHOD", "Method", "text"),
     ("RA_DEG", "RA (°)", "numeric"),
@@ -37,7 +37,7 @@ COLUMNAS_TABLA = [
     ("TTA_DEG", "TTA (°)", "numeric"),
     ("RA_SAMPLE_TIME", "RA sample", "text"),
     ("TURN_RADIAL_DEG", "Radial (°)", "numeric"),
-    ("CROSSES_R234", "Crosses R-234", "text"),
+    ("CROSSES_R234", "Crosses R-234 (DVOR BCN)", "text"),
     ("TURN_LAT", "Latitude", "numeric"),
     ("TURN_LON", "Longitude", "numeric"),
 ]
@@ -49,12 +49,11 @@ METODOS = ["RA", "TTA", "HDG"]
 TEXTO_SIN_GIRO = "Not found"
 
 CABECERAS_SENSIBILIDAD = ["Varied threshold", "RA threshold (°)", "HDG threshold (°)", "Turns with altitude",
-                          "Median altitude (ft)", "Below 500 ft", "In 402-500 ft window"]
-TEXTO_SENSIBILIDAD = ("The start of the turn is confirmed at the first BDS 5.0 sample with |RA| ≥ 3° and a change "
-                      "of TTA ≥ 3° to the same side from the previous sample (16 s before), and then refined with "
-                      "the first heading change of 2°. These values were chosen from the noise measured in the straight part of "
-                      "the departures: RA has a P95 of 2.1° and the heading changes a P95 of 1.9° between two "
-                      "detections. The table shows how the result changes with other values (TTA stays at 3°).")
+                          "Median altitude (ft)", "Below 500 ft", "In 402–500 ft window"]
+TEXTO_SENSIBILIDAD = ("The turn is confirmed at the first BDS 5.0 sample with |RA| ≥ 3° and a TTA change ≥ 3° to "
+                      "the same side, and refined with the first heading change of 2°. Both values come from the "
+                      "noise in the straight part of the departures (P95 of RA 2.1°, P95 of the heading change "
+                      "1.9°). TTA stays at 3° in every row.")
 
 
 def kpis(viraje):
@@ -70,16 +69,17 @@ def kpis(viraje):
     altitudes = viraje["TURN_ALT_FT"].dropna()
     radiales = viraje["TURN_RADIAL_DEG"].dropna()
     return comun.fila_kpis([
-        comun.kpi(str(giros), "Turns detected", "of " + str(total) + " 24L departures"),
-        comun.kpi(comun.porcentaje(dentro, con_altitud), "Turns in the 402-500 ft window",
+        comun.kpi(str(giros), "Turns detected", "of " + str(total) + " RWY 24L departures"),
+        comun.kpi(comun.porcentaje(dentro, con_altitud), ["Turns in the 402–500 ft ", comun.termino("window")],
                   str(dentro) + " in window · " + str(antes) + " early · " + str(despues) + " late"),
-        comun.kpi(comun.porcentaje(por_debajo, giros), "Turns started below 500 ft",
+        comun.kpi(comun.porcentaje(por_debajo, giros), "Turns starting below 500 ft",
                   comun.texto_de(por_debajo, giros, "turns")),
-        comun.kpi(comun.numero(comun.mediana(altitudes), 0, "ft"), "Median altitude at the start",
-                  "P95 " + comun.numero(comun.percentil(altitudes, comun.PERCENTIL_95), 0, "ft")),
-        comun.kpi(str(cruces), "R-234 crossings", comun.texto_de(cruces, total, "departures"),
+        comun.kpi(comun.numero(comun.mediana(altitudes), 0, "ft"), "Median altitude at the start of the turn",
+                  [comun.termino("P95"), " " + comun.numero(comun.percentil(altitudes, comun.PERCENTIL_95), 0, "ft")]),
+        comun.kpi(str(cruces), [comun.termino("R-234 (DVOR BCN)", "R-234"), " crossings"],
+                  comun.texto_de(cruces, total, "departures"),
                   comun.estado_incumplimientos(cruces)),
-        comun.kpi(comun.numero(comun.mediana(radiales), 1, "°"), "Median radial of DVOR BCN",
+        comun.kpi(comun.numero(comun.mediana(radiales), 1, "°"), "Median radial from DVOR BCN",
                   "from " + comun.numero(comun.minimo(radiales), 1, "°") + " to "
                   + comun.numero(comun.maximo(radiales), 1, "°")),
     ])
@@ -138,48 +138,41 @@ def contenido(filtrados, hay_conexion):
     if len(filtrados["despegues"]) == 0:
         return comun.sin_despegues()
     if len(viraje) == 0:
-        return comun.pagina(comun.aviso("No RWY 24L departures match the current filters.", "aviso-atencion"))
+        return comun.pagina(comun.aviso("No RWY 24L departure matches the filters. Tick RWY 24L in the left panel "
+                                        "or press Reset filters.", "aviso-atencion"))
 
     return comun.pagina([
+        comun.intro(["Where and at what altitude the RWY 24L departures start the turn, against the 402–500 ft ",
+                     comun.termino("window"), " of the SID chart and ", comun.termino("R-234 (DVOR BCN)", "R-234"), "."]),
         kpis(viraje),
         comun.rejilla([
             comun.tarjeta_mapa(
-                "Start of the turn",
-                "Point where each 24L departure starts turning. The SID chart asks to keep the runway heading "
-                "up to 402 ft and to start the turn below 500 ft: magenta before 402 ft (early), green between "
-                "402 and 500 ft (in window), red at 500 ft or above (late). The yellow line is the radial 234 of "
-                "DVOR BCN up to the coast, which must not be crossed.",
+                "Start of the turn", None,
                 graficos.mapa_virajes(viraje, hay_conexion), hay_conexion, ancho_completo=True),
             comun.tarjeta_grafica(
                 "Altitude at the start of the turn",
-                "Departures by altitude (QNH corrected) where the turn starts. Between the two lines (402 and "
-                "500 ft) the turn starts in the window of the SID chart.",
+                "QNH corrected altitude. Between the two lines, the turn starts in the window of the SID chart.",
                 graficos.histograma_altitud_viraje(viraje)),
             comun.tarjeta_grafica(
-                "Radial of DVOR BCN at the start of the turn",
-                "Magnetic radial from DVOR BCN to the start of the turn. Radials below 234 are south of R-234.",
+                "Radial from DVOR BCN at the start of the turn",
+                "Magnetic radial. Below 234°: south of R-234 (DVOR BCN).",
                 graficos.histograma_radial(viraje)),
             comun.tarjeta_grafica(
                 "Window of the SID chart and detection method",
-                "Left: turns that start before 402 ft (early), between 402 and 500 ft (in window) and at 500 ft "
-                "or above (late). Right: how the start was found (bank angle RA, true track angle TTA or "
-                "heading) and departures where no turn was found.",
+                "Right: how the start was found. RA: roll angle, TTA: true track angle, HDG: heading.",
                 donuts_viraje(viraje), ancho_completo=True),
             comun.tarjeta_grafica(
                 "Altitude at the start of the turn by SID",
-                "One box per SID (name without number and letter; a SID that is not one of the 16 known names keeps "
-                "its full name): the line is the median and each point a departure.",
+                "SID name without number and letter. The line in each box is the median; each point is a "
+                "departure.",
                 graficos.altitud_por_sid(viraje), ancho_completo=True),
             comun.tarjeta(
-                "Sensitivity to the thresholds",
-                "Median altitude, turns below 500 ft and turns in the 402-500 ft window with other RA and heading "
-                "thresholds.",
+                "Sensitivity to the thresholds", None,
                 tabla_sensibilidad(filtrados["sensibilidad"]), ancho_completo=True),
             comun.tarjeta(
                 "Departures on RWY 24L",
-                "One row per departure. The start is refined to the second with the heading interpolated "
-                "between two detections: HDG is that interpolated heading. RA and TTA are those of the BDS 5.0 "
-                "detection that confirms the turn (RA sample time).",
+                "HDG: heading interpolated at the start of the turn. RA and TTA: values of the BDS 5.0 sample "
+                "that confirms the turn (RA sample).",
                 comun.tabla_datos(ID_TABLA, filas_tabla(viraje), COLUMNAS_TABLA), ancho_completo=True),
         ]),
     ])

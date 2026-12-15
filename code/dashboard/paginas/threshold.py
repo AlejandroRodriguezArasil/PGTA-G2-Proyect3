@@ -67,7 +67,7 @@ ID_AGRUPACION = "agrupacion-umbral"
 ID_AGRUPADAS = "umbral-agrupado"
 AGRUPACIONES = [
     ("SID", "SID", "SID"),
-    ("COMPANY", "Company", "COMPANY"),
+    ("COMPANY", "Airline", "COMPANY"),
     ("AIRCRAFT_TYPE", "Aircraft type", "AIRCRAFT_TYPE"),
 ]
 AGRUPACION_INICIAL = "SID"
@@ -107,11 +107,10 @@ def tabla_estadistica(umbral):
                       comun.numero(comun.media(dentro["THR_SAMPLES_INSIDE"]), DECIMALES_MUESTRAS)])
     return html.Div([
         comun.tabla_html(CABECERAS_ESTADISTICA, filas),
-        html.P("Geographic filter: polygon of 60 m on each side of the runway axis (the runway with its "
-               "shoulders) and 150 m before and after the DER, applied to the 1 s interpolated samples. Each "
-               "aircraft counts once; the value taken is the sample inside the polygon closest to the DER line. "
-               "Never inside: the departure does not fly over the threshold (it moves away from the axis before "
-               "the end of the runway).", className="nota-tabla"),
+        html.P("Geographic filter: 60 m on each side of the runway axis and 150 m before and after the DER, "
+               "applied to the 1 s samples. The value taken is the sample inside the polygon closest to the DER "
+               "line. Never inside: the departure leaves the axis before the end of the runway.",
+               className="nota-tabla"),
     ])
 
 
@@ -145,7 +144,7 @@ def tabla_agrupada(umbral, agrupacion):
                       comun.numero(comun.percentil(velocidades, comun.PERCENTIL_95), 0),
                       comun.numero(comun.media(velocidades), 0)])
     if len(filas) == 0:
-        return comun.aviso("No departures inside the polygon match the current filters.")
+        return comun.aviso("No departure inside the polygon matches the filters.")
     return comun.tabla_html(CABECERAS_AGRUPADAS, filas)
 
 
@@ -168,12 +167,14 @@ def kpis(de_la_pista):
     p99 = comun.numero(comun.percentil(altitudes, comun.PERCENTIL_99), 0)
     return comun.fila_kpis([
         comun.kpi(str(len(de_la_pista)), "Departures", "with radar detections"),
-        comun.kpi(str(len(dentro)), "Inside the THR polygon",
+        comun.kpi(str(len(dentro)), ["Inside the ", comun.termino("THR"), " polygon"],
                   comun.texto_de(len(dentro), len(de_la_pista), "departures")),
-        comun.kpi(comun.numero(comun.mediana(altitudes), 0, "ft"), "Median altitude", "at the DER, QNH corrected"),
-        comun.kpi(p95 + " / " + p99 + " ft", "P95 / P99 altitude", "of the departures that pass"),
-        comun.kpi(comun.numero(comun.media(altitudes), 0, "ft"), "Mean altitude", "of the departures that pass"),
-        comun.kpi(comun.numero(comun.mediana(velocidades), 0, "kt"), "Median IAS", "at the DER (BDS 6.0)"),
+        comun.kpi(comun.numero(comun.mediana(altitudes), 0, "ft"), "Median altitude",
+                  ["at the ", comun.termino("DER"), ", QNH corrected"]),
+        comun.kpi(p95 + " / " + p99 + " ft", [comun.termino("P95"), " / P99 altitude"], "inside the polygon"),
+        comun.kpi(comun.numero(comun.media(altitudes), 0, "ft"), "Mean altitude", "inside the polygon"),
+        comun.kpi(comun.numero(comun.mediana(velocidades), 0, "kt"), ["Median ", comun.termino("IAS")],
+                  "at the DER (BDS 6.0)"),
     ])
 
 
@@ -181,8 +182,8 @@ def seccion_pista(filtrados, pista, hay_conexion):
     """Indicadores, gráficas, mapa y tabla de una pista."""
     de_la_pista = filtrados["umbral"][filtrados["umbral"]["RUNWAY"] == pista]
     if len(de_la_pista) == 0:
-        return comun.aviso("No departures on " + pista.replace("LEBL-", "RWY ") + " match the current filters.",
-                           "aviso-atencion")
+        return comun.aviso("No " + pista.replace("LEBL-", "RWY ") + " departure matches the filters. Choose "
+                           "the other runway or press Reset filters.", "aviso-atencion")
     dentro = pasan(de_la_pista)
     nombre = pista.replace("LEBL-", "RWY ")
     return html.Div([
@@ -190,31 +191,28 @@ def seccion_pista(filtrados, pista, hay_conexion):
         comun.rejilla([
             comun.tarjeta_grafica(
                 "Altitude over the threshold, " + nombre,
-                "Departures that pass over the THR by altitude (QNH corrected) in steps of 80 ft, as in the "
-                "example of the assignment.",
+                "QNH corrected, in steps of 80 ft.",
                 graficos.histograma_umbral(dentro, "THR_ALT_FT", graficos.TRAMO_ALTITUD_FT, "ft",
                                            "Altitude at the DER (ft)", pista)),
             comun.tarjeta_grafica(
                 "IAS over the threshold, " + nombre,
-                "Departures that pass over the THR by indicated airspeed, in steps of 5 kt.",
+                "Steps of 5 kt.",
                 graficos.histograma_umbral(dentro, "THR_IAS_KT", graficos.TRAMO_IAS_KT, "kt",
                                            "IAS at the DER (kt)", pista)),
             comun.tarjeta_grafica(
                 "Altitude over the threshold by SID, " + nombre,
-                "One box per SID (name without number and letter; a SID that is not one of the 16 known names keeps "
-                "its full name) of the departures that pass over the THR: the line is the median and each point a "
+                "SID name without number and letter. The line in each box is the median; each point is a "
                 "departure.",
                 graficos.altitud_umbral_por_sid(dentro, pista), ancho_completo=True),
             comun.tarjeta_mapa(
                 "Samples taken at the end of the runway, " + nombre,
-                "The blue polygon is the THR filter (60 m on each side of the axis, 150 m before and after the "
-                "DER, with the DER line across). Each point is the 1 s sample taken for a departure: the one "
-                "inside the polygon closest to the DER line or, if it never enters, the one where it crosses "
-                "the DER line.",
+                "Blue polygon: THR filter, with the DER line across. Each point is the sample taken for a "
+                "departure: inside the polygon and closest to the DER line or, if it never enters, where it "
+                "crosses the DER line.",
                 graficos.mapa_umbral(de_la_pista, pista, hay_conexion), hay_conexion, ancho_completo=True),
             comun.tarjeta(
                 "Departures on " + nombre,
-                "Time, altitude (last detection + IVV × time) and IAS of the 1 s sample taken at the DER.",
+                "Altitude of the 1 s sample: last detection + IVV × time.",
                 comun.tabla_datos(ID_TABLA, comun.filas_tabla(de_la_pista, COLUMNAS_TABLA, DECIMALES_TABLA),
                                   COLUMNAS_TABLA), ancho_completo=True),
         ]),
@@ -292,9 +290,8 @@ def tarjeta_prueba_ancho(umbral):
         marcas[valor] = "±" + str(valor) + " m"
     return comun.tarjeta(
         "Try another polygon width",
-        "The THR filter is a rectangle of ±60 m around the runway axis, from 150 m before to 150 m after the "
-        "DER. Move the slider to see how many departures would never be inside with a narrower or wider "
-        "rectangle: the compromise of the filter size.",
+        "The results use ±60 m around the runway axis. A narrower polygon leaves more departures out; a wider "
+        "one takes samples away from the threshold.",
         html.Div([
             dcc.Slider(id=ID_ANCHO, min=ANCHO_MINIMO_M, max=ANCHO_MAXIMO_M, step=PASO_ANCHO_M,
                        value=calculo_umbral.SEMIANCHO_POLIGONO_M, marks=marcas, allow_direct_input=False,
@@ -313,15 +310,16 @@ def contenido(filtrados, hay_conexion):
     for pista in datos.PISTAS:
         opciones.append({"label": pista.replace("LEBL-", "RWY "), "value": pista})
     return comun.pagina([
+        comun.intro(["Altitude and ", comun.termino("IAS"), " of each departure over the ", comun.termino("DER"),
+                     " of RWY 24L and RWY 06R. Move the slider to try another width of the ",
+                     comun.termino("THR"), " polygon."]),
         comun.tarjeta(
-            "Altitude over the threshold, both runways",
-            "Statistics of the altitude when flying over the DER of each runway and effect of the THR polygon.",
+            "Altitude over the threshold, both runways", None,
             tabla_estadistica(filtrados["umbral"]), ancho_completo=True),
         tarjeta_prueba_ancho(filtrados["umbral"]),
         comun.tarjeta(
             "Altitude and IAS over the threshold by group",
-            "Median, P95 and mean of the altitude and the IAS of the departures inside the polygon, by SID, "
-            "company or aircraft type (the 10 groups with more departures and the rest in Others).",
+            "Departures inside the polygon. The 10 groups with most departures, the rest in Others.",
             html.Div([selector_agrupacion(),
                       html.Div(tabla_agrupada(filtrados["umbral"], AGRUPACION_INICIAL), id=ID_AGRUPADAS)]),
             ancho_completo=True),

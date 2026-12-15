@@ -52,11 +52,10 @@ UMBRAL_MAXIMO_KT = 40
 PASO_MARCAS_KT = 5
 
 CABECERAS_SENSIBILIDAD = ["Threshold (kt)", "NADP 1", "NADP 2", "Not classified (NA)"]
-TEXTO_SENSIBILIDAD = ("With NADP 1 the IAS is kept between V2 + 10 and V2 + 20 kt up to 3000 ft, so it changes at most "
-                      "about 10 kt. A margin of 5 kt is added because the IAS taken may come from a later detection and "
-                      "3000 ft and the aircraft may have started to accelerate: 15 kt. The table shows how many "
-                      "NADP 1 and NADP 2 there are with other thresholds (all the 24L departures of the period, "
-                      "without the filters).")
+TEXTO_SENSIBILIDAD = ("With NADP 1 the IAS stays between V2 + 10 and V2 + 20 kt up to 3000 ft, so it changes about "
+                      "10 kt at most. A 5 kt margin covers an IAS taken from a later detection, when the aircraft "
+                      "may have started to accelerate: 15 kt. The table uses all the RWY 24L departures of the "
+                      "period, without the filters.")
 
 
 def tabla_sensibilidad(sensibilidad):
@@ -125,9 +124,9 @@ def prueba_umbral(nadp, umbral):
     antes_1, antes_2 = cuentas(nadp)
     cambian = abs(nadp_1 - antes_1)
     frase = ("With " + str(umbral) + " kt: " + str(nadp_1) + " NADP 1 and " + str(nadp_2) + " NADP 2 ("
-             + comun.porcentaje(nadp_1, nadp_1 + nadp_2) + " NADP 1). Compared with the "
-             + comun.numero(graficos.umbral_nadp(nadp), 0, "kt") + " used in the results, " + str(cambian)
-             + " departures change procedure.")
+             + comun.porcentaje(nadp_1, nadp_1 + nadp_2) + " NADP 1). " + str(cambian)
+             + " departures change procedure against the " + comun.numero(graficos.umbral_nadp(nadp), 0, "kt")
+             + " of the results.")
     return html.Div([
         html.P(frase, className="nota-tabla"),
         comun.rejilla([comun.grafica(graficos.histograma_nadp(nueva)), comun.grafica(curva_umbrales(nadp, umbral))]),
@@ -142,8 +141,7 @@ def tarjeta_prueba(nadp):
         marcas[valor] = str(valor) + " kt"
     return comun.tarjeta(
         "Try another threshold",
-        "Move the slider to classify the departures again with another threshold. The results of the project "
-        "use " + str(umbral) + " kt; the curve shows the share of NADP 1 for every threshold.",
+        "The results use " + str(umbral) + " kt. The curve shows the share of NADP 1 for every threshold.",
         html.Div([
             dcc.Slider(id=ID_UMBRAL, min=UMBRAL_MINIMO_KT, max=UMBRAL_MAXIMO_KT, step=1, value=umbral,
                        marks=marcas, allow_direct_input=False, className="deslizador"),
@@ -160,14 +158,14 @@ def kpis(nadp):
     clasificados = nadp_1 + nadp_2
     sin_clasificar = len(nadp) - clasificados
     return comun.fila_kpis([
-        comun.kpi(comun.dos_porcentajes(nadp_1, nadp_2, clasificados), "NADP 1 / NADP 2",
+        comun.kpi(comun.dos_porcentajes(nadp_1, nadp_2, clasificados), [comun.termino("NADP"), " 1 / NADP 2"],
                   str(nadp_1) + " / " + str(nadp_2) + " of " + str(clasificados) + " classified"),
-        comun.kpi(comun.numero(graficos.umbral_nadp(nadp), 0, "kt"), "Threshold used",
+        comun.kpi(comun.numero(graficos.umbral_nadp(nadp), 0, "kt"), "Threshold",
                   "NADP 1 if IAS(3000 ft) − IAS(800 ft) is below it"),
-        comun.kpi(comun.numero(comun.mediana(nadp["IAS_800_KT"].dropna()), 0, "kt"), "Median IAS at 800 ft",
-                  "first 1 s sample at 800 ft or above"),
-        comun.kpi(comun.numero(comun.mediana(nadp["IAS_3000_KT"].dropna()), 0, "kt"), "Median IAS at 3000 ft",
-                  "first 1 s sample at 3000 ft or above"),
+        comun.kpi(comun.numero(comun.mediana(nadp["IAS_800_KT"].dropna()), 0, "kt"),
+                  ["Median ", comun.termino("IAS"), " at 800 ft"], "first 1 s sample at 800 ft or above"),
+        comun.kpi(comun.numero(comun.mediana(nadp["IAS_3000_KT"].dropna()), 0, "kt"),
+                  ["Median ", comun.termino("IAS"), " at 3000 ft"], "first 1 s sample at 3000 ft or above"),
         comun.kpi(str(sin_clasificar), "Not classified (NA)", "no altitude or no IAS at 800 or 3000 ft"),
     ])
 
@@ -178,55 +176,55 @@ def contenido(filtrados):
     if len(filtrados["despegues"]) == 0:
         return comun.sin_despegues()
     if len(nadp) == 0:
-        return comun.pagina(comun.aviso("No RWY 24L departures match the current filters.", "aviso-atencion"))
+        return comun.pagina(comun.aviso("No RWY 24L departure matches the filters. Tick RWY 24L in the left panel "
+                                        "or press Reset filters.", "aviso-atencion"))
 
     # Compañía: las 3 primeras letras del callsign (para el reparto por compañía)
     nadp["COMPANY"] = nadp["CALLSIGN"].str[:LETRAS_COMPANIA]
 
     return comun.pagina([
+        comun.intro(["Noise abatement procedure of the RWY 24L departures, from the ", comun.termino("IAS"),
+                     " at 800 and 3000 ft. Move the slider further down to try another threshold."]),
         kpis(nadp),
         comun.rejilla([
             comun.tarjeta_grafica(
                 "IAS difference between 3000 and 800 ft",
-                "With NADP 1 the aircraft keeps V2 + 10-20 kt up to about 3000 ft (small difference); with "
-                "NADP 2 it accelerates from about 800 ft (large difference).",
+                "NADP 1 keeps V2 + 10–20 kt up to 3000 ft (small difference). NADP 2 accelerates from 800 ft "
+                "(large difference).",
                 graficos.histograma_nadp(nadp)),
             comun.tarjeta_grafica(
                 "IAS at 800 ft and at 3000 ft",
-                "Each point is a departure. On the dashed diagonal the IAS is the same at both altitudes; the "
-                "further above it, the more the aircraft has accelerated.",
+                "On the dashed diagonal the IAS is the same at both altitudes. Further above it, more "
+                "acceleration.",
                 graficos.dispersion_nadp(nadp)),
             comun.tarjeta_grafica(
                 "NADP by airline",
-                "The 10 airlines (first 3 letters of the callsign) with most departures, the rest in Others. "
-                "At the end of each bar, departures flying NADP 1 of the total.",
+                "Callsign prefix. The 10 with most departures, the rest in Others. At the end of each bar: NADP "
+                "1 departures of the total.",
                 graficos.nadp_por(nadp, "COMPANY", "Departures")),
             comun.tarjeta_grafica(
                 "NADP by aircraft type",
-                "The 10 aircraft types with most departures, the rest in Others. At the end of each bar, "
-                "departures flying NADP 1 of the total.",
+                "The 10 with most departures, the rest in Others. At the end of each bar: NADP 1 departures of "
+                "the total.",
                 graficos.nadp_por(nadp, "AIRCRAFT_TYPE", "Departures")),
             comun.tarjeta_grafica(
                 "NADP 1 and NADP 2",
-                "Share of the 24L departures that fly each procedure. NA: no altitude or no IAS at 800 or "
-                "3000 ft.",
-                graficos.donut_valores(nadp, "NADP", "24L departures",
+                "NA: no altitude or no IAS at 800 or 3000 ft.",
+                graficos.donut_valores(nadp, "NADP", "RWY 24L departures",
                                        [(graficos.NADP_1, estilo.NADP_1), (graficos.NADP_2, estilo.NADP_2),
                                         (datos.NO_APLICA, estilo.NO_APLICA_DONUT)])),
             comun.tarjeta_grafica(
                 "NADP by SID",
-                "The 10 SIDs with most departures, the rest in Others. At the end of each bar, departures "
-                "flying NADP 1 of the total.",
+                "The 10 with most departures, the rest in Others. At the end of each bar: NADP 1 departures of "
+                "the total.",
                 graficos.nadp_por(nadp, "SID", "Departures")),
             tarjeta_prueba(nadp),
             comun.tarjeta(
-                "Sensitivity to the threshold",
-                "NADP 1 and NADP 2 with a threshold of 10, 15 and 20 kt.",
+                "Sensitivity to the threshold", None,
                 tabla_sensibilidad(filtrados["sensibilidad_nadp"]), ancho_completo=True),
             comun.tarjeta(
                 "Departures on RWY 24L",
-                "IAS (BDS 6.0) at the first 1 s sample at 800 ft and at 3000 ft or above (or the next valid "
-                "IAS), with the time and the altitude taken.",
+                "IAS (BDS 6.0) at the first 1 s sample at or above 800 ft and 3000 ft, or the next valid IAS.",
                 comun.tabla_datos(ID_TABLA, comun.filas_tabla(nadp, COLUMNAS_TABLA, DECIMALES_TABLA),
                                   COLUMNAS_TABLA), ancho_completo=True),
         ]),

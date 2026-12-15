@@ -1,7 +1,7 @@
 """
 datos.py
 
-Datos del dashboard. El dashboard SOLO lee los CSV que deja main.py en resultados/<periodo>/; aquí no
+Datos del dashboard. El dashboard solo lee los CSV que deja main.py en resultados/<periodo>/; aquí no
 se recalcula nada. Este módulo:
     - lee los CSV de un periodo (y los guarda en memoria para no leerlos en cada clic);
     - prepara la lista de despegues (uno por plan: callsign y ATOT) y las opciones de los filtros;
@@ -11,7 +11,7 @@ Filtros: pista, franja horaria por ATOT, compañía (3 primeras letras del calls
 estela y SID. Se aplican a los despegues y, a partir de ellos, a cada tabla:
     - tablas de un despegue (trayectorias, umbral, NADP, viraje): se quedan las filas de los despegues
       que cumplen los filtros;
-    - parejas (separations.csv): se quedan las parejas cuyo SUCESIVO cumple los filtros, porque la
+    - parejas (separations.csv): se quedan las parejas cuyo sucesivo cumple los filtros, porque la
       separación se mide sobre el despegue del sucesivo (es el que puede incumplir respecto al anterior);
     - muestras de distancia (separation_samples.csv): las de las parejas que se quedan.
 """
@@ -36,12 +36,12 @@ else:
 # las seis franjas de 4 horas de los ficheros radar (las mismas que en main.py).
 PERIODOS = [
     ("full_day", "Full day", 0, 24),
-    ("00-04", "00:00-04:00", 0, 4),
-    ("04-08", "04:00-08:00", 4, 8),
-    ("08-12", "08:00-12:00", 8, 12),
-    ("12-16", "12:00-16:00", 12, 16),
-    ("16-20", "16:00-20:00", 16, 20),
-    ("20-24", "20:00-24:00", 20, 24),
+    ("00-04", "00:00–04:00", 0, 4),
+    ("04-08", "04:00–08:00", 4, 8),
+    ("08-12", "08:00–12:00", 8, 12),
+    ("12-16", "12:00–16:00", 12, 16),
+    ("16-20", "16:00–20:00", 16, 20),
+    ("20-24", "20:00–24:00", 20, 24),
 ]
 PERIODO_INICIAL = "full_day"
 
@@ -213,24 +213,16 @@ def rango_horas(periodo):
     return 0, HORAS_DIA
 
 
-def texto_periodo(periodo):
-    """Texto del selector de un periodo ("04:00-08:00" o "Full day")."""
-    for nombre, texto, inicio, fin in PERIODOS:
-        if nombre == periodo:
-            return texto
-    return periodo
-
-
 def despegues_filtrados(datos, filtros):
     """
     Despegues que cumplen los filtros. 'filtros' es un diccionario con:
-        pistas, companias, tipos, estelas, sids   listas (vacía = sin filtro)
-        horas                                     [inicio, fin] en horas, por ATOT (fin incluido)
+        pistas                           lista de pistas marcadas (vacía = ninguna, no sale ningún despegue)
+        companias, tipos, estelas, sids  listas (vacía = sin filtro, como los desplegables en "All")
+        horas                            [inicio, fin] en horas, por ATOT (fin no incluido)
+    Las pistas son casillas: si se desmarcan las dos, lo esperado es no ver ningún despegue.
     """
     despegues = datos["despegues"]
-    mascara = pd.Series(True, index=despegues.index)
-    if len(filtros["pistas"]) > 0:
-        mascara = mascara & despegues["RUNWAY"].isin(filtros["pistas"])
+    mascara = despegues["RUNWAY"].isin(filtros["pistas"])
     if len(filtros["companias"]) > 0:
         mascara = mascara & despegues["COMPANY"].isin(filtros["companias"])
     if len(filtros["tipos"]) > 0:

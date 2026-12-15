@@ -80,7 +80,7 @@ FORMATO_HORA_EJE_SEGUNDOS = "%H:%M:%S"
 SEGUNDOS_POR_HORA = 3600
 SEGUNDOS_POR_MINUTO = 60
 
-MENSAJE_SIN_DATOS = "No data with the current filters"
+MENSAJE_SIN_DATOS = "No data matches the filters"
 
 # Incumplimientos que se enseñan por tipo: (columna de separations.csv, nombre en la gráfica)
 TIPOS_INCUMPLIMIENTO = [
@@ -244,9 +244,7 @@ def linea_vertical(figura, valor, texto, color, trazo, posicion="top right"):
                      annotation_font={"color": color, "size": estilo.TAMANO_AYUDA})
 
 
-# -----------------------------------------------------------------------------
 # Mapas
-# -----------------------------------------------------------------------------
 
 def figura_mapa(alto, zoom, hay_conexion, leyenda_abajo=False):
     """
@@ -393,13 +391,11 @@ def mapa_pareja(trayectorias, pareja, hay_conexion):
     anadir_punto_distancia(figura, precedente, sucesivo, pareja["TWR_TIME"], pareja["TWR_DIST_NM"],
                            "TWR", estilo.REFERENCIA_LOA)
     anadir_punto_distancia(figura, precedente, sucesivo, pareja["TMA_MIN_TIME"], pareja["TMA_MIN_DIST_NM"],
-                           "TMA min", estilo.REFERENCIA_ESTELA)
+                           "TMA closest", estilo.REFERENCIA_ESTELA)
     return figura
 
 
-# -----------------------------------------------------------------------------
 # Overview
-# -----------------------------------------------------------------------------
 
 def despegues_por_hora(despegues, hora_inicio, hora_fin):
     """Barras apiladas: despegues por hora de ATOT, por pista."""
@@ -454,15 +450,142 @@ def incumplimientos_por_tipo(separaciones):
     if maximo == 0:
         maximo = 1
     figura.update_layout(height=estilo.ALTO_GRAFICA, showlegend=False,
-                         yaxis={"title": "Pairs with infringement", "range": [0, maximo * MARGEN_SUPERIOR_BARRAS],
+                         yaxis={"title": "Infringing pairs", "range": [0, maximo * MARGEN_SUPERIOR_BARRAS],
                                 "rangemode": "tozero"},
                          xaxis_title="Separation type")
     return figura
 
 
-# -----------------------------------------------------------------------------
+# Línea del tiempo del día (Overview)
+
+SEGUNDOS_TRAMO_LINEA_TIEMPO = 600            # barras de 10 minutos
+FRACCION_ANCHO_BARRA = 0.85                  # hueco entre barras
+MILISEGUNDOS_POR_SEGUNDO = 1000
+HORAS_CON_DESLIZADOR = 8                     # con periodos más largos (el día entero) se añade el rangeslider
+ALTO_DESLIZADOR_TIEMPO = 0.08                # alto del rangeslider, en fracción de la gráfica
+SEPARACION_MARCAS = 0.9                      # varias marcas en la misma barra se apilan con este paso
+HUECO_PRIMERA_MARCA = 0.8                    # la primera marca va un poco por encima de la barra
+
+# Tipos de marca de la línea del tiempo, del más grave al menos grave. A cada pareja se le pone una sola marca,
+# la del incumplimiento más grave que tenga: (nombre, columnas que lo indican, símbolo, color).
+MARCAS_LINEA_TIEMPO = [
+    ("Radar 3 NM infringement", ["INC_RADAR_TWR", "INC_RADAR_TMA"], "x", estilo.INCUMPLE),
+    ("Wake infringement", ["INC_WAKE_TWR", "INC_WAKE_TMA"], "triangle-up", estilo.BAJO_ESTELA),
+    ("LoA infringement", ["INC_LOA"], "diamond-open", estilo.LOA),
+]
+
+
+def segundos_a_fechas_lista(segundos):
+    """Lista de segundos desde medianoche pasada a fechas (sirve también para las 24:00 del final del día)."""
+    fechas = []
+    for valor in segundos:
+        fechas.append(pd.Timestamp(FECHA_BASE.strip()) + pd.Timedelta(seconds=valor))
+    return fechas
+
+
+def tipo_marca(pareja):
+    """Número del tipo de marca (posición en MARCAS_LINEA_TIEMPO) de una pareja, o None si no incumple nada."""
+    for numero in range(len(MARCAS_LINEA_TIEMPO)):
+        nombre, columnas, simbolo, color = MARCAS_LINEA_TIEMPO[numero]
+        for columna in columnas:
+            if str(pareja[columna]) == datos.VERDADERO:
+                return numero
+    return None
+
+
+def momento_medida(pareja):
+    """
+    Segundos del momento en que se mide el incumplimiento de una pareja: la detección TWR si la hay y, si no, el
+    mínimo TMA. Sirve para saltar a ese momento en Live replay al pulsar la marca.
+    """
+    for columna in ("TWR_TIME", "TMA_MIN_TIME"):
+        valor = pareja[columna]
+        if not pd.isna(valor) and str(valor) != "":
+            return datos.hora_atot_s(valor)
+    return datos.hora_atot_s(pareja["FOLLOWER_ATOT"])
+
+
+def linea_tiempo(despegues, separaciones, hora_inicio, hora_fin):
+    """
+    Línea del tiempo del periodo: barras apiladas con los despegues de cada 10 minutos por pista y, encima de
+    cada barra, una marca por cada pareja que incumple alguna mínima (en el tramo del despegue del sucesivo).
+    Cada marca guarda en customdata el momento de la medida: el callback de app.py la usa para abrir Live
+    replay justo antes de ese momento.
+    """
+    if len(despegues) == 0:
+        return figura_vacia(estilo.ALTO_LINEA_TIEMPO)
+    inicio_s = hora_inicio * SEGUNDOS_POR_HORA
+    fin_s = hora_fin * SEGUNDOS_POR_HORA
+    tramos = list(range(inicio_s, fin_s, SEGUNDOS_TRAMO_LINEA_TIEMPO))
+    centros = []
+    for tramo in tramos:
+        centros.append(tramo + SEGUNDOS_TRAMO_LINEA_TIEMPO / 2)
+    ancho_ms = SEGUNDOS_TRAMO_LINEA_TIEMPO * MILISEGUNDOS_POR_SEGUNDO * FRACCION_ANCHO_BARRA
+
+    figura = go.Figure()
+    total_por_tramo = [0] * len(tramos)
+    for pista in datos.PISTAS:
+        de_la_pista = despegues[despegues["RUNWAY"] == pista]
+        cuentas = [0] * len(tramos)
+        for atot in de_la_pista["ATOT_S"]:
+            posicion = int((atot - inicio_s) // SEGUNDOS_TRAMO_LINEA_TIEMPO)
+            if 0 <= posicion < len(tramos):
+                cuentas[posicion] = cuentas[posicion] + 1
+        for posicion in range(len(tramos)):
+            total_por_tramo[posicion] = total_por_tramo[posicion] + cuentas[posicion]
+        textos = []
+        for tramo in tramos:
+            textos.append(segundos_a_hora(tramo)[:5] + "-" + segundos_a_hora(tramo + SEGUNDOS_TRAMO_LINEA_TIEMPO)[:5])
+        nombre = pista.replace("LEBL-", "RWY ")
+        figura.add_trace(go.Bar(
+            x=segundos_a_fechas_lista(centros), y=cuentas, width=ancho_ms, name=nombre,
+            marker={"color": estilo.COLOR_PISTA[pista], "line": {"width": 0}}, customdata=textos,
+            hovertemplate="%{customdata} · " + nombre + ": %{y} departures<extra></extra>",
+        ))
+
+    # Marcas de los incumplimientos: una traza por tipo, apiladas encima de la barra de su tramo
+    marcas_por_tramo = [0] * len(tramos)
+    puntos = []
+    for numero in range(len(MARCAS_LINEA_TIEMPO)):
+        puntos.append({"x": [], "y": [], "momento": [], "texto": []})
+    for indice, pareja in separaciones.iterrows():
+        numero = tipo_marca(pareja)
+        if numero is None:
+            continue
+        atot = datos.hora_atot_s(pareja["FOLLOWER_ATOT"])
+        posicion = int((atot - inicio_s) // SEGUNDOS_TRAMO_LINEA_TIEMPO)
+        if posicion < 0 or posicion >= len(tramos):
+            continue
+        altura = total_por_tramo[posicion] + HUECO_PRIMERA_MARCA + marcas_por_tramo[posicion] * SEPARACION_MARCAS
+        marcas_por_tramo[posicion] = marcas_por_tramo[posicion] + 1
+        puntos[numero]["x"].append(centros[posicion])
+        puntos[numero]["y"].append(altura)
+        puntos[numero]["momento"].append(momento_medida(pareja))
+        puntos[numero]["texto"].append(pareja["LEADER_CALLSIGN"] + " → " + pareja["FOLLOWER_CALLSIGN"])
+    for numero in range(len(MARCAS_LINEA_TIEMPO)):
+        nombre, columnas, simbolo, color = MARCAS_LINEA_TIEMPO[numero]
+        if len(puntos[numero]["x"]) == 0:
+            continue
+        figura.add_trace(go.Scatter(
+            x=segundos_a_fechas_lista(puntos[numero]["x"]), y=puntos[numero]["y"], mode="markers", name=nombre,
+            marker={"symbol": simbolo, "color": color, "size": estilo.TAMANO_MARCADOR_INCUMPLE,
+                    "line": {"width": 2, "color": color}},
+            customdata=puntos[numero]["momento"], text=puntos[numero]["texto"],
+            hovertemplate="<b>%{text}</b><br>" + nombre + "<br>Click to watch it in Live replay<extra></extra>",
+        ))
+
+    eje_x = {"title": "ATOT (UTC), 10-minute bins", "type": "date", "tickformat": "%H:%M",
+             "range": segundos_a_fechas_lista([inicio_s, fin_s])}
+    if hora_fin - hora_inicio > HORAS_CON_DESLIZADOR:
+        eje_x["rangeslider"] = {"visible": True, "thickness": ALTO_DESLIZADOR_TIEMPO,
+                                "bgcolor": estilo.FONDO, "bordercolor": estilo.BORDE}
+    figura.update_layout(height=estilo.ALTO_LINEA_TIEMPO, barmode="stack", xaxis=eje_x,
+                         yaxis={"title": "Departures", "rangemode": "tozero"},
+                         hovermode="closest", margin={"l": 56, "r": 20, "t": 36, "b": 40})
+    return figura
+
+
 # Separations
-# -----------------------------------------------------------------------------
 
 def histograma_distancias(separaciones):
     """
@@ -474,7 +597,7 @@ def histograma_distancias(separaciones):
     if len(distancias_twr) == 0 and len(distancias_tma) == 0:
         return figura_vacia(estilo.ALTO_GRAFICA)
     figura = make_subplots(rows=1, cols=2, shared_yaxes=True, horizontal_spacing=0.06,
-                           subplot_titles=["TWR zone (first detection)", "TMA zone (minimum of each pair)"])
+                           subplot_titles=["TWR zone (first detection)", "TMA zone (closest point of each pair)"])
     figura.add_trace(go.Histogram(
         x=distancias_twr, name="TWR", xbins={"start": 0, "size": TRAMO_HISTOGRAMA_NM},
         marker_color=estilo.PRINCIPAL, showlegend=False,
@@ -483,7 +606,7 @@ def histograma_distancias(separaciones):
     figura.add_trace(go.Histogram(
         x=distancias_tma, name="TMA", xbins={"start": 0, "size": TRAMO_HISTOGRAMA_NM},
         marker_color=estilo.TMA, showlegend=False,
-        hovertemplate="TMA minimum %{x} NM: %{y} pairs<extra></extra>",
+        hovertemplate="TMA closest %{x} NM: %{y} pairs<extra></extra>",
     ), row=1, col=2)
     for columna in (1, 2):
         figura.add_vline(x=MINIMA_RADAR_NM, row=1, col=columna, line_color=estilo.REFERENCIA_RADAR,
@@ -682,9 +805,7 @@ def distancia_tiempo(muestras, pareja):
     return figura
 
 
-# -----------------------------------------------------------------------------
 # Piezas comunes de las páginas de un despegue
-# -----------------------------------------------------------------------------
 
 SIN_SID = "No SID"
 LETRAS_FAMILIA_SID = 5
@@ -735,9 +856,7 @@ def anadir_marcador_mapa(figura, nombre, latitud, longitud, color, texto, toolti
     ))
 
 
-# -----------------------------------------------------------------------------
 # Turn 24L
-# -----------------------------------------------------------------------------
 
 PLANTILLA_TOOLTIP_VIRAJE = ("<b>%{customdata[0]}</b> · %{customdata[1]}<br>SID %{customdata[2]}<br>"
                             "Start of turn %{customdata[3]} · %{customdata[4]} ft<br>Radial %{customdata[5]}° · "
@@ -765,10 +884,10 @@ def mapa_virajes(viraje, hay_conexion):
     figura.add_trace(go.Scattermap(
         lat=[DVOR_LAT, COSTA_LAT], lon=[DVOR_LON, COSTA_LON], mode="lines",
         line={"color": estilo.RADIAL_234, "width": estilo.ANCHO_LINEA_GRAFICA},
-        name="Radial 234 of DVOR BCN", hoverinfo="name",
+        name="R-234 (DVOR BCN)", hoverinfo="name",
     ))
-    anadir_marcador_mapa(figura, "R-234 at the coast", COSTA_LAT, COSTA_LON, estilo.RADIAL_234, "R-234",
-                         "Coast point of the SID note (R-234)")
+    anadir_marcador_mapa(figura, "R-234 (DVOR BCN) at the coast", COSTA_LAT, COSTA_LON, estilo.RADIAL_234,
+                         "R-234 (DVOR BCN)", "Coast point of the SID note")
     anadir_marcador_mapa(figura, "DVOR BCN", DVOR_LAT, DVOR_LON, estilo.DVOR, "DVOR BCN", "DVOR-DME BCN")
 
     con_punto = viraje.dropna(subset=["TURN_LAT"])
@@ -801,8 +920,8 @@ def histograma_altitud_viraje(viraje):
 def histograma_radial(viraje):
     """Histograma del radial del DVOR BCN en el que empieza el giro, con la línea del 234."""
     figura = histograma(viraje["TURN_RADIAL_DEG"].dropna(), TRAMO_RADIAL_DEG, estilo.PISTA_24L,
-                        "Radial of DVOR BCN at the start of the turn (°)", "Departures", "°")
-    linea_vertical(figura, RADIAL_234_DEG, "R-234", estilo.RADIAL_234, "dash")
+                        "Radial from DVOR BCN at the start of the turn (°)", "Departures", "°")
+    linea_vertical(figura, RADIAL_234_DEG, "R-234 (DVOR BCN)", estilo.RADIAL_234, "dash")
     return figura
 
 
@@ -850,9 +969,7 @@ def altitud_umbral_por_sid(pasan, pista):
     return figura
 
 
-# -----------------------------------------------------------------------------
 # NADP 24L
-# -----------------------------------------------------------------------------
 
 NADP_1 = "NADP 1"
 NADP_2 = "NADP 2"
@@ -967,9 +1084,7 @@ def nadp_por(nadp, columna_grupo, titulo_x):
                                "NADP 1", NOMBRE_RESTO)
 
 
-# -----------------------------------------------------------------------------
 # Threshold
-# -----------------------------------------------------------------------------
 
 def histograma_umbral(pasan, columna, tramo, unidad, titulo_x, pista):
     """Histograma de la altitud o la IAS en el umbral de los despegues que pasan por él."""
@@ -1038,9 +1153,7 @@ def mapa_umbral(umbral, pista, hay_conexion):
     return figura
 
 
-# -----------------------------------------------------------------------------
 # Flight explorer
-# -----------------------------------------------------------------------------
 
 def mapa_vuelo(trayectoria, puntos, hay_conexion):
     """
@@ -1068,7 +1181,7 @@ def perfil(trayectoria, columna, titulo_y, unidad, lineas, puntos, color):
     """
     con_valor = trayectoria.dropna(subset=[columna])
     if len(con_valor) == 0:
-        return figura_vacia(estilo.ALTO_PERFIL, "No " + titulo_y.lower() + " data for this flight")
+        return figura_vacia(estilo.ALTO_PERFIL, "No " + titulo_y.lower() + " data for this departure")
     figura = go.Figure(go.Scatter(
         x=segundos_a_fechas(con_valor["TIME_S"]), y=con_valor[columna], mode="lines+markers", name=titulo_y,
         line={"color": color, "width": estilo.ANCHO_LINEA_GRAFICA},
@@ -1107,7 +1220,7 @@ def deteccion_viraje(trayectoria, viraje):
     La línea vertical es el inicio del viraje que ha salido del cálculo (funciones/viraje.py), con su método.
     """
     if viraje is None or pd.isna(viraje["TURN_TIME"]):
-        return figura_vacia(ALTO_DETECCION_VIRAJE, "No start of the turn for this flight (only RWY 24L)")
+        return figura_vacia(ALTO_DETECCION_VIRAJE, "No start of turn for this departure (RWY 24L only)")
     hora_giro = datos.hora_atot_s(viraje["TURN_TIME"])
     tramo = trayectoria[trayectoria["TIME_S"] <= hora_giro + SEGUNDOS_DESPUES_DEL_GIRO]
 

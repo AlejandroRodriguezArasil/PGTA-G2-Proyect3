@@ -47,8 +47,8 @@ MAXIMO_GRUPOS = 10                         # los 10 grupos con más parejas; el 
 INCUMPLIMIENTOS_TWR = ["INC_RADAR_TWR", "INC_WAKE_TWR", "INC_LOA"]
 INCUMPLIMIENTOS_TMA = ["INC_RADAR_TMA", "INC_WAKE_TMA"]
 
-# Selector de la agrupación de las estadísticas: (valor, texto). Compañía y tipo son los del SUCESIVO, que
-# es el que mantiene (o no) la separación respecto al anterior.
+# Selector de la agrupación de las estadísticas: (valor, texto). Compañía y tipo son los del sucesivo, que
+# es el que mantiene (o no) la separación respecto al precedente.
 ID_AGRUPACION = "agrupacion-separaciones"
 ID_ESTADISTICAS = "estadisticas-separaciones"
 AGRUPACION_ESTELA = "estela"
@@ -60,7 +60,7 @@ AGRUPACION_PISTAS = "pistas"
 AGRUPACIONES = [
     (AGRUPACION_ESTELA, "Wake pair"),
     (AGRUPACION_MISMA_SID, "Same / different SID"),
-    (AGRUPACION_COMPANIA, "Follower company"),
+    (AGRUPACION_COMPANIA, "Follower airline"),
     (AGRUPACION_TIPO, "Follower aircraft type"),
     (AGRUPACION_PAREJA_SID, "SID pair"),
     (AGRUPACION_PISTAS, "Runways"),
@@ -136,7 +136,7 @@ def distancia_mas_corta(separaciones):
         indice = valores.idxmin()
         if mejor is None or valores[indice] < mejor:
             mejor = valores[indice]
-            zona = nombre_zona + " at " + str(separaciones.at[indice, columna_hora])
+            zona = nombre_zona + " zone at " + str(separaciones.at[indice, columna_hora])[:8] + " UTC"
             pareja = separaciones.loc[indice]
     return mejor, zona, pareja
 
@@ -148,7 +148,7 @@ def kpis(separaciones):
     fuera = int(datos.es_verdad(separaciones["LEADER_OUT_TWR"]).sum())
     loa = int(datos.es_verdad(separaciones["INC_LOA"]).sum())
 
-    # Parejas a las que se aplica la separación por estela y sus combinaciones (por ejemplo Heavy -> Medium)
+    # Parejas a las que se aplica la separación por estela y sus combinaciones (por ejemplo Heavy → Medium)
     aplica = separaciones[separaciones["INC_WAKE_TWR"].astype(str) != datos.NO_APLICA]
     combinaciones = []
     for precedente, sucesivo in zip(aplica["LEADER_WAKE"], aplica["FOLLOWER_WAKE"]):
@@ -166,12 +166,12 @@ def kpis(separaciones):
         detalle_distancia = pareja["LEADER_CALLSIGN"] + " → " + pareja["FOLLOWER_CALLSIGN"] + " · " + zona
 
     return comun.fila_kpis([
-        comun.kpi(str(total), "Pairs analysed",
-                  str(medidas) + " measured in TWR · " + str(fuera) + " leader already out"),
-        comun.kpi(comun.porcentaje(loa, total), "LoA infringements", comun.texto_de(loa, total, "pairs"),
-                  comun.estado_incumplimientos(loa)),
-        comun.kpi(comun.numero(distancia, 2, "NM"), "Closest distance", detalle_distancia),
-        comun.kpi(str(len(aplica)), "Pairs with wake separation", detalle_estela),
+        comun.kpi(str(total), [comun.termino("Pairs", "pair"), " analysed"],
+                  str(medidas) + " measured in the TWR zone · " + str(fuera) + " with the leader already out"),
+        comun.kpi(comun.porcentaje(loa, total), [comun.termino("LoA"), " infringements"],
+                  comun.texto_de(loa, total, "pairs"), comun.estado_incumplimientos(loa), con_rotulo=False),
+        comun.kpi(comun.numero(distancia, 2, "NM"), "Closest pair", detalle_distancia),
+        comun.kpi(str(len(aplica)), ["Pairs with a ", comun.termino("wake"), " minimum"], detalle_estela),
     ])
 
 
@@ -189,9 +189,9 @@ def tabla_resumen(separaciones):
         filas.append(fila)
     distancia = int(datos.es_verdad(separaciones["INC_WAKE_TWR_DIST"]).sum())
     tiempo = int(datos.es_verdad(separaciones["INC_WAKE_TWR_TIME"]).sum())
-    nota = ("Over all the pairs with data of both aircraft. Wake TWR counts infringements by distance or by time "
-            "(distance: " + str(distancia) + ", time: " + str(tiempo) + "). An operational loss is an "
-            "infringement with less than 1000 ft of altitude difference.")
+    nota = ("Wake in the TWR zone counts infringements by distance or by time (distance: " + str(distancia)
+            + ", time: " + str(tiempo) + "). An operational loss is an infringement with less than 1000 ft of "
+            "altitude difference.")
     return html.Div([comun.tabla_html(CABECERAS_RESUMEN, filas), html.P(nota, className="nota-tabla")])
 
 
@@ -258,8 +258,8 @@ def detalle(datos_periodo, clave_sucesivo, hay_conexion):
                + " · SID " + str(pareja["LEADER_SID"]) + " → " + str(pareja["FOLLOWER_SID"]))
     avisos = []
     if str(pareja["LEADER_OUT_TWR"]) == datos.VERDADERO:
-        avisos.append(comun.aviso("At the TWR detection of the follower the leader had already left the analysed "
-                                  "zone (above 6000 ft or outside the area): no distance is measured and the "
+        avisos.append(comun.aviso("At the TWR detection of the follower the leader had already left the radar "
+                                  "data (above 6000 ft or outside the area): no distance is measured and the "
                                   "pair counts as compliant."))
     hora = datos.hora_atot_s(pareja["LEADER_ATOT"]) - ANTELACION_REPETICION_S
     return html.Div([
@@ -274,20 +274,19 @@ def detalle(datos_periodo, clave_sucesivo, hay_conexion):
         comun.rejilla([
             comun.tarjeta_mapa(
                 "Trajectories of the pair",
-                "Leader in white, follower in cyan. The marked points are the TWR detection and the minimum "
-                "distance in TMA, joined to the closest leader detection.",
+                "Leader in white, follower in cyan. The marked points are the TWR detection and the closest "
+                "point in the TMA zone, joined to the leader position.",
                 graficos.mapa_pareja(datos_periodo["trayectorias"], pareja, hay_conexion), hay_conexion),
             comun.tarjeta_grafica(
                 "Distance over time",
-                "Distance between the two aircraft at each detection of the follower, with the minimums that "
-                "apply to this pair.",
+                "Distance at each detection of the follower, with the minima of this pair.",
                 graficos.distancia_tiempo(muestras, pareja)),
         ]),
     ])
 
 
 def texto_pareja(columna_precedente, columna_sucesivo):
-    """Columna de texto "precedente -> sucesivo" (por ejemplo Medium -> Medium)."""
+    """Columna de texto "precedente → sucesivo" (por ejemplo Medium → Medium)."""
     return columna_precedente.astype(str) + " → " + columna_sucesivo.astype(str)
 
 
@@ -351,11 +350,11 @@ def filas_estadisticas(separaciones, agrupacion, columna, columnas_incumplimient
 def tablas_estadisticas(separaciones, agrupacion):
     """Dos tablas de estadísticas por grupo: distancia en la detección TWR y distancia mínima en TMA (NM)."""
     return html.Div([
-        html.H4("Distance at the TWR detection (NM) · infringements of radar, wake or LoA in TWR",
+        html.H4("Distance at the TWR detection (NM). Infringing pairs: radar, wake or LoA in the TWR zone",
                 className="metodo-subtitulo"),
         comun.tabla_html(CABECERAS_ESTADISTICAS,
                          filas_estadisticas(separaciones, agrupacion, "TWR_DIST_NM", INCUMPLIMIENTOS_TWR)),
-        html.H4("Minimum distance in the TMA zone (NM) · infringements of radar or wake in TMA",
+        html.H4("Closest distance in the TMA zone (NM). Infringing pairs: radar or wake in the TMA zone",
                 className="metodo-subtitulo"),
         comun.tabla_html(CABECERAS_ESTADISTICAS,
                          filas_estadisticas(separaciones, agrupacion, "TMA_MIN_DIST_NM", INCUMPLIMIENTOS_TMA)),
@@ -378,51 +377,52 @@ def contenido(filtrados, datos_periodo, hay_conexion):
     if len(filtrados["despegues"]) == 0:
         return comun.sin_despegues()
     if len(separaciones) == 0:
-        return comun.pagina(comun.aviso("No pairs of consecutive departures match the current filters.",
+        return comun.pagina(comun.aviso("No pair matches the filters. Press Reset filters in the left panel.",
                                         "aviso-atencion"))
 
     return comun.pagina([
+        comun.intro(["Distance between consecutive departures against the radar, ", comun.termino("wake"),
+                     " and ", comun.termino("LoA"), " minima. Click a row of the pairs table to see that pair "
+                     "on the map and in Live replay."]),
         kpis(separaciones),
         comun.rejilla([
             comun.tarjeta(
                 "Infringements and operational losses",
-                "Pairs that infringe each minimum in each zone (green: none; red: some). n/a: the minimum does "
-                "not apply in that zone.",
+                "n/a: the minimum does not apply in that zone.",
                 tabla_resumen(separaciones), ancho_completo=True),
             comun.tarjeta_grafica(
                 "Pairs that comply with each minimum",
-                "Radar and wake: infringement in the TWR or the TMA zone; LoA: TWR zone only. Wake does not "
-                "apply to most pairs (combinations outside the wake table).",
+                "Radar and wake: TWR or TMA zone. LoA: TWR zone only. Wake only applies to the combinations "
+                "of the wake table.",
                 graficos.donut_cumplimiento(separaciones), ancho_completo=True),
             comun.tarjeta_grafica(
                 "Distance in the TWR and TMA zones",
-                "TWR: distance at the first detection of the follower. TMA: minimum distance of each pair "
-                "afterwards. Bars left of the red line infringe the radar minimum.",
+                "TWR: distance at the first detection of the follower. TMA: closest distance of each pair "
+                "later on. Left of the red line: below the 3 NM radar minimum.",
                 graficos.histograma_distancias(separaciones)),
             comun.tarjeta_grafica(
-                "Time between departures and TWR distance",
-                "Each point is a pair. Red crosses infringe some minimum (radar, wake or LoA); green circles "
-                "comply.",
+                "Time between departures and TWR distance", None,
                 graficos.dispersion_tiempo_distancia(separaciones)),
             comun.tarjeta_grafica(
                 "LoA compliance by engine class and SID",
-                "Pairs by engine class of leader and follower and whether they fly the same SID group, sorted "
-                "from most to fewest pairs. Red: TWR distance below the LoA minimum.",
+                "Engine class leader → follower and same or different SID group. Red: TWR distance below the "
+                "LoA minimum.",
                 graficos.loa_por_clases(separaciones), ancho_completo=True),
             comun.tarjeta(
-                "Statistics of the distances by group",
-                "Mean, variance, standard deviation, P95, minimum and maximum of the distance between the two "
-                "aircraft, and pairs that infringe some minimum of the zone, for all the pairs and for each "
-                "group (the 10 with more pairs and the rest in Others). Pairs whose leader had already left "
-                "the zone have no distance (Measured < Pairs).",
+                "Distance statistics by group",
+                ["All pairs and the 10 groups with most pairs (the rest in Others). ", comun.termino("P95"),
+                 ": 95th percentile. Measured is lower than Pairs when the leader had already left the radar "
+                 "data."],
                 html.Div([selector_agrupacion(),
                           html.Div(tablas_estadisticas(separaciones, AGRUPACION_INICIAL), id=ID_ESTADISTICAS)]),
                 ancho_completo=True),
             comun.tarjeta(
-                "Pairs of consecutive departures",
-                "Sort or filter any column (for example type Yes under LoA). Infringing pairs are highlighted. "
-                "Click a row to see the pair below.",
-                comun.tabla_datos(ID_TABLA, datos_tabla(separaciones), COLUMNAS_TABLA, COLUMNAS_ANCHAS), ancho_completo=True),
+                "All pairs",
+                "Click a row to see the pair below. Infringing pairs are highlighted. Sort or filter any column, "
+                "for example Yes under LoA.",
+                html.Div(comun.tabla_datos(ID_TABLA, datos_tabla(separaciones), COLUMNAS_TABLA, COLUMNAS_ANCHAS),
+                         className="tabla-pulsable"),
+                ancho_completo=True),
         ]),
         html.Div(detalle(datos_periodo, pareja_inicial(separaciones), hay_conexion), id=ID_DETALLE),
     ])

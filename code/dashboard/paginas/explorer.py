@@ -121,9 +121,9 @@ def ficha_vuelo(trayectoria, umbral, viraje, nadp, separaciones, clave):
         ("SID", str(primera["SID"]) + " (" + origen_sid + ")"),
     ]
     if umbral is not None and not pd.isna(umbral["THR_TIME"]):
-        texto_pasa = "passes over the THR"
+        texto_pasa = "inside the THR polygon"
         if str(umbral["PASSES_THR"]) != datos.VERDADERO:
-            texto_pasa = "crosses outside the THR polygon"
+            texto_pasa = "outside the THR polygon"
         pares.append(("At the threshold", comun.numero(umbral["THR_ALT_FT"], 0, "ft") + " · "
                       + comun.numero(umbral["THR_IAS_KT"], 0, "kt") + " · " + texto_pasa))
     else:
@@ -137,8 +137,8 @@ def ficha_vuelo(trayectoria, umbral, viraje, nadp, separaciones, clave):
         texto_cruce = "No"
         if str(viraje["CROSSES_R234"]) == datos.VERDADERO:
             texto_cruce = "Yes"
-        pares.append(("Crosses R-234", texto_cruce))
-    pares.append(("Pairs with infringement", parejas_con_incumplimiento(separaciones, clave)))
+        pares.append(("Crosses R-234 (DVOR BCN)", texto_cruce))
+    pares.append(("Infringing pairs", parejas_con_incumplimiento(separaciones, clave)))
     return comun.ficha(pares)
 
 
@@ -147,7 +147,7 @@ def detalle_vuelo(datos_periodo, clave, hay_conexion):
     trayectoria = datos_periodo["trayectorias"]
     trayectoria = trayectoria[trayectoria["CLAVE"] == clave].sort_values("TIME_S")
     if len(trayectoria) == 0:
-        return comun.aviso("Choose a flight in the list above.")
+        return comun.aviso("Choose a departure in the list above.")
     umbral = fila_de(datos_periodo["umbral"], clave)
     viraje = fila_de(datos_periodo["viraje"], clave)
     nadp = fila_de(datos_periodo["nadp"], clave)
@@ -168,26 +168,25 @@ def detalle_vuelo(datos_periodo, clave, hay_conexion):
         dcc.Store(id=ID_HORA_VUELO, data=trayectoria["TIME_S"].min() - ANTELACION_REPETICION_S),
     ], className="fila-boton")
     return html.Div([boton, comun.rejilla([
-        comun.tarjeta("Flight data", "Data of the flight plan and results of every analysis for this departure.",
+        comun.tarjeta("Flight data", "Flight plan and results of each analysis.",
                       ficha_vuelo(trayectoria, umbral, viraje, nadp, datos_periodo["separaciones"], clave)),
         comun.tarjeta_mapa(
             "Trajectory and key points",
-            "Every radar detection of the flight, with the crossing of the threshold, the start of the turn and "
-            "the detections taken at 800 ft and 3000 ft.",
+            "Radar detections with the threshold, the start of the turn and the 800 ft and 3000 ft samples.",
             graficos.mapa_vuelo(trayectoria, puntos, hay_conexion), hay_conexion),
         comun.tarjeta_grafica(
             "Altitude profile",
-            "QNH-corrected altitude at each detection, with 500, 800 and 3000 ft and the key points.",
+            "QNH corrected altitude at each detection.",
             graficos.perfil(trayectoria, "ALT_CORRECTED_FT", "Altitude", "ft", LINEAS_ALTITUD, puntos_altitud, color)),
         comun.tarjeta_grafica(
             "IAS profile",
-            "Indicated airspeed (BDS 6.0) at each detection, with the same key points.",
+            "BDS 6.0 at each detection.",
             graficos.perfil(trayectoria, "IAS_KT", "IAS", "kt", [], puntos_ias, color)),
         comun.tarjeta_grafica(
             "How the start of the turn is found",
-            "RA and the change of TTA arrive every 16 s: the turn starts at the first sample with |RA| ≥ 3° and a "
-            "change of TTA ≥ 3° to the same side; then the instant is refined to the second with the heading "
-            "(every 4 s). Dotted lines: ±3°. Only RWY 24L departures.",
+            "RWY 24L only. RA and TTA arrive every 16 s: the turn starts at the first sample with |RA| ≥ 3° and "
+            "a TTA change ≥ 3° to the same side, refined to the second with the heading (every 4 s). Dotted "
+            "lines: ±3°.",
             graficos.deteccion_viraje(trayectoria, viraje), ancho_completo=True),
     ])])
 
@@ -200,8 +199,10 @@ def contenido(filtrados, datos_periodo, hay_conexion):
     opciones = opciones_vuelos(despegues)
     inicial = opciones[0]["value"]
     return comun.pagina([
+        comun.intro("All the data and results of one departure. Type a callsign, a time or a runway in the list "
+                    "to find it."),
         html.Div([
-            html.Label("Flight (type to search by callsign, time or runway)", className="filtro-titulo"),
+            html.Label("Departure", className="filtro-titulo"),
             dcc.Dropdown(id=ID_SELECTOR, options=opciones, value=inicial, clearable=False, searchable=True,
                          className="desplegable selector-vuelo"),
         ], className="tarjeta"),

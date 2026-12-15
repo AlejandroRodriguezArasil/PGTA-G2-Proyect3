@@ -11,10 +11,15 @@ assets/replay.js (ver repeticion.py). Qué se ve:
       2 minutos y una línea entre cada pareja de despegues consecutivos que está en el aire a la vez, con la
       distancia entre los dos (verde: separada, ámbar: por debajo de su mínima de estela, rojo: por debajo de
       3 NM);
+    - pantalla radar (PPI), en el mismo sitio que el mapa (botones "Map" / "Radar scope" o la tecla V): anillos
+      de distancia, el haz girando y cada avión como un eco que se pinta al pasar el haz y luego se apaga
+      (assets/radar.js, con el mismo reloj que el mapa);
     - perfil vertical (distancia al DER frente a altitud) con las altitudes de referencia del análisis;
-    - tablas en directo de los aviones en el aire y de las parejas.
+    - fichas de progresión de vuelo (flight strips) de los aviones en el aire y tabla en directo de las parejas;
+    - avisos emergentes cuando una pareja baja de su mínima después de las 0,5 NM del DER;
+    - seguir a un avión con la cámara (pulsando su punto, su eco o su ficha) y atajos de teclado.
 
-La distancia en directo sirve para VER cómo evoluciona cada pareja; los incumplimientos oficiales son los de la
+La distancia en directo sirve para ver cómo evoluciona cada pareja; los incumplimientos oficiales son los de la
 página Separations (la LoA, por ejemplo, solo se mide en la detección TWR).
 """
 
@@ -39,9 +44,16 @@ ID_EVENTO = "rep-evento"
 ID_MAPA = "rep-mapa"
 ID_PERFIL = "rep-perfil"
 ID_RELOJ = "rep-reloj"
-ID_AVIONES = "rep-aviones"
 ID_PAREJAS = "rep-parejas"
 ID_INDICADORES = "rep-indicadores"
+# Estos no son Output de ningún callback: los rellena y los mueve assets/replay.js directamente
+ID_ESCENA = "rep-escena"                 # contenedor del mapa y de la pantalla radar (una encima de otra)
+ID_RADAR = "rep-radar"                   # lienzo (canvas) de la pantalla radar
+ID_VER_MAPA = "rep-ver-mapa"
+ID_VER_RADAR = "rep-ver-radar"
+ID_FICHAS = "rep-fichas"                 # fichas de progresión de los aviones en el aire
+ID_AVISOS = "rep-avisos"                 # avisos emergentes
+ID_SEGUIMIENTO = "rep-seguimiento"       # "Following VLG123" cuando la cámara sigue a un avión
 
 # Cada cuánto se dibuja un fotograma (ms). 200 ms son 5 fotogramas por segundo: se ve fluido y el mapa no
 # se atasca en un portátil normal.
@@ -51,7 +63,7 @@ MS_POR_FOTOGRAMA = 200
 VELOCIDADES = [1, 10, 30, 60, 120]
 VELOCIDAD_INICIAL = 30
 
-ALTO_MAPA_REPETICION = 600
+ALTO_MAPA_REPETICION = estilo.ALTO_VISTA_REPETICION
 ZOOM_MAPA_REPETICION = 9.8
 CENTRO_REPETICION_LAT = 41.22            # un poco al sur del aeropuerto: ahí giran y suben las salidas
 CENTRO_REPETICION_LON = 2.08
@@ -63,18 +75,30 @@ ALTITUD_MAXIMA_PERFIL_FT = 6500
 
 SEGUNDOS_POR_HORA = 3600
 
-# Altitudes de referencia del perfil: (altitud, rótulo, dónde va el rótulo). Las de 402 y 500 ft están muy
-# juntas, así que una lleva el rótulo debajo de la línea y la otra encima.
+# Altitudes de referencia del perfil: (altitud, rótulo, dónde va el rótulo). Las de 402, 500 y 800 ft están
+# muy juntas: la de 402 ft lleva el rótulo debajo de la línea y la de 800 ft encima, los dos a la derecha.
+# El de 500 ft va en el centro: a la izquierda tapaba la etiqueta del avión en la carrera de despegue, y a
+# 14 NM del DER los aviones ya van muy por encima de 500 ft.
 ALTITUDES_REFERENCIA = [
     (graficos.ALTITUD_MINIMA_VIRAJE_FT, "402 ft: earliest turn (SID)", "bottom right"),
-    (graficos.ALTITUD_INICIO_VIRAJE_FT, "500 ft", "top right"),
+    (graficos.ALTITUD_INICIO_VIRAJE_FT, "500 ft", "top"),
     (graficos.ALTITUD_NADP_BAJA_FT, "800 ft (NADP)", "top right"),
     (graficos.ALTITUD_NADP_ALTA_FT, "3000 ft (NADP)", "top right"),
     (6000, "6000 ft: top of the analysis", "top right"),
 ]
 
-COLOR_EVENTO = {repeticion.EVENTO_INCUMPLIMIENTO: "Infringement", repeticion.EVENTO_MAS_CERCANA: "Closest",
-                repeticion.EVENTO_VIRAJE: "Early turn"}
+# Atajos de teclado (los atiende assets/replay.js): (teclas, qué hacen)
+ATAJOS = [
+    (["Space"], "play / pause"),
+    (["←", "→"], "previous / next event"),
+    (["1", "5"], "speed"),
+    (["V"], "map / radar scope"),
+    (["F"], "follow the latest departure"),
+    (["Esc"], "stop following"),
+]
+
+NOMBRE_EVENTO = {repeticion.EVENTO_INCUMPLIMIENTO: "Infringement", repeticion.EVENTO_MAS_CERCANA: "Closest pair",
+                 repeticion.EVENTO_VIRAJE: "Early turn"}
 
 
 def figura_mapa_repeticion(datos_repeticion, hay_conexion):
@@ -119,9 +143,39 @@ def figura_perfil():
         figura.add_scatter(x=[], y=[], mode="lines", hoverinfo="skip", showlegend=False, opacity=0.5,
                            line={"color": color, "width": estilo.ANCHO_LINEA_GRAFICA})
     figura.add_scatter(x=[], y=[], mode="markers+text", hoverinfo="text", showlegend=False,
-                       textposition="top center", textfont={"color": estilo.TEXTO, "size": 11},
+                       textposition="top center", textfont={"color": estilo.TEXTO, "size": estilo.TAMANO_AYUDA},
                        marker={"size": 11, "color": estilo.PISTA_24L})
     return figura
+
+
+def escena_radar():
+    """
+    Lo fijo de la pantalla radar, en grados: el centro (el DVOR BCN), la pista y la radial 234 (del DVOR al
+    punto de costa). assets/radar.js lo pasa a millas respecto al centro.
+    """
+    return {
+        "centro": [graficos.DVOR_LAT, graficos.DVOR_LON],
+        "pista": [graficos.THR_24L_LAT, graficos.THR_24L_LON, graficos.THR_06R_LAT, graficos.THR_06R_LON],
+        "costa": [graficos.COSTA_LAT, graficos.COSTA_LON],
+    }
+
+
+def atajos():
+    """Recordatorio de los atajos de teclado, debajo de los controles."""
+    elementos = []
+    for teclas, texto in ATAJOS:
+        hijos = []
+        for numero in range(len(teclas)):
+            if numero > 0:
+                # "1 - 5" es un intervalo; "← →", dos teclas
+                separador = " "
+                if teclas[0] == "1":
+                    separador = "-"
+                hijos.append(separador)
+            hijos.append(html.Kbd(teclas[numero]))
+        hijos.append(" " + texto)
+        elementos.append(html.Span(hijos, className="atajo"))
+    return html.Div(elementos, className="atajos")
 
 
 def marcas_tiempo(inicio, fin):
@@ -142,7 +196,7 @@ def opciones_eventos(eventos):
     opciones = []
     for numero in range(len(eventos)):
         evento = eventos[numero]
-        texto = (graficos.segundos_a_hora(evento["t"]) + " · " + COLOR_EVENTO[evento["tipo"]] + " · "
+        texto = (graficos.segundos_a_hora(evento["t"]) + " · " + NOMBRE_EVENTO[evento["tipo"]] + " · "
                  + evento["texto"])
         opciones.append({"label": texto, "value": numero})
     return opciones
@@ -168,6 +222,7 @@ def controles(datos_repeticion):
                    value=datos_repeticion["arranque"], updatemode="drag", allow_direct_input=False,
                    marks=marcas_tiempo(datos_repeticion["inicio"], datos_repeticion["fin"]),
                    className="deslizador rep-barra"),
+        atajos(),
     ], className="tarjeta rep-controles")
 
 
@@ -176,9 +231,9 @@ def leyenda():
     return html.Div([
         html.Span([html.Span(className="rep-punto rep-punto-24l"), "RWY 24L departure"]),
         html.Span([html.Span(className="rep-punto rep-punto-06r"), "RWY 06R departure"]),
-        html.Span([html.Span(className="rep-raya rep-raya-bien"), "pair separated"]),
+        html.Span([html.Span(className="rep-raya rep-raya-bien"), "pair above its minimum"]),
         html.Span([html.Span(className="rep-raya rep-raya-estela"), "below its wake minimum"]),
-        html.Span([html.Span(className="rep-raya rep-raya-mal"), "below 3 NM (radar)"]),
+        html.Span([html.Span(className="rep-raya rep-raya-mal"), "below the 3 NM radar minimum"]),
     ], className="rep-leyenda")
 
 
@@ -197,40 +252,58 @@ def contenido(filtrados, hay_conexion, salto=None):
         estado["jugando"] = True
         datos_repeticion["arranque"] = int(estado["t"])
 
+    datos_repeticion["escena"] = escena_radar()
+
+    vistas = html.Div([
+        html.Div([
+            html.Button("Map", id=ID_VER_MAPA, n_clicks=0, className="vista-boton vista-boton-activo"),
+            html.Button("Radar scope", id=ID_VER_RADAR, n_clicks=0, className="vista-boton"),
+        ], className="vista-selector"),
+        html.Div(id=ID_SEGUIMIENTO, className="rep-seguimiento"),
+    ], className="rep-vistas")
     reloj = html.Div([
         dcc.Markdown(id=ID_RELOJ, dangerously_allow_html=True, className="rep-reloj"),
         dcc.Markdown(id=ID_INDICADORES, dangerously_allow_html=True),
+        vistas,
     ], className="tarjeta rep-cabecera")
 
-    mapa = comun.tarjeta(
+    # El mapa y la pantalla radar van uno encima del otro en la misma caja; replay.js enseña uno u otro con
+    # una transición. El mapa nunca se oculta del todo (si no, MapLibre pierde su tamaño).
+    escena = comun.tarjeta(
         "Airspace",
-        "Each dot is a departure (colour of its runway) with its callsign and altitude, and its tail of the last "
-        "2 minutes. The lines join consecutive departures that are in the air at the same time, with the "
-        "distance between them. Zoom and pan with the mouse; hover a dot to see the flight.",
-        html.Div([dcc.Graph(id=ID_MAPA, figure=figura_mapa_repeticion(datos_repeticion, hay_conexion),
-                            config=estilo.CONFIG_GRAFICA, className="grafica"), leyenda()]),
+        "Click an aircraft, a radar echo or a flight strip to follow it with the camera. On the radar scope, "
+        "scroll to change the range.",
+        html.Div([
+            html.Div(comun.aviso_sin_conexion(hay_conexion)),
+            html.Div([
+                html.Div(dcc.Graph(id=ID_MAPA, figure=figura_mapa_repeticion(datos_repeticion, hay_conexion),
+                                   config=estilo.CONFIG_GRAFICA, className="grafica"), className="rep-capa-mapa"),
+                html.Canvas(id=ID_RADAR, className="rep-capa-radar"),
+            ], id=ID_ESCENA, className="rep-escena rep-escena-mapa"),
+            leyenda(),
+        ]),
     )
     lado = html.Div([
-        comun.tarjeta("In the air now", "Departures in the air at this moment, in order of take-off.",
-                      dcc.Markdown(id=ID_AVIONES, dangerously_allow_html=True)),
-        comun.tarjeta("Pairs in the air", "Consecutive departures in the air at the same time, closest first. "
-                      "The official infringements are those of the Separations page (LoA is only measured at "
-                      "the TWR detection).", dcc.Markdown(id=ID_PAREJAS, dangerously_allow_html=True)),
+        comun.tarjeta("Flight strips", "Newest on top. Click a strip to follow the aircraft. The bar fills up "
+                      "to 6000 ft.", html.Div(id=ID_FICHAS, className="rep-fichas")),
+        comun.tarjeta("Pairs in the air", "Closest first. Live distance only: the official infringements are "
+                      "on the Separations page.", dcc.Markdown(id=ID_PAREJAS, dangerously_allow_html=True)),
     ], className="rep-lado")
     perfil = comun.tarjeta(
-        "Vertical profile",
-        "Altitude of each departure against its distance from the end of its runway (DER), with the reference "
-        "altitudes of the analysis: the turn of the 24L SIDs, the NADP altitudes and the 6000 ft limit.",
+        "Vertical profile", None,
         dcc.Graph(id=ID_PERFIL, figure=figura_perfil(), config=estilo.CONFIG_GRAFICA, className="grafica"),
         ancho_completo=True,
     )
 
     return comun.pagina([
+        comun.intro("Replay of the departures with the radar data. Press Play or Space, and Next event to jump "
+                    "to infringements, the closest pair and early turns."),
         dcc.Store(id=ID_DATOS, data=datos_repeticion),
         dcc.Store(id=ID_ESTADO, data=estado),
         dcc.Interval(id=ID_INTERVALO, interval=MS_POR_FOTOGRAMA, disabled=not estado["jugando"]),
         reloj,
         controles(datos_repeticion),
-        html.Div([mapa, lado], className="rep-rejilla"),
+        html.Div([escena, lado], className="rep-rejilla"),
         perfil,
+        html.Div(id=ID_AVISOS, className="rep-avisos"),
     ])
