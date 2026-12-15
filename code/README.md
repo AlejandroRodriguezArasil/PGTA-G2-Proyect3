@@ -52,10 +52,13 @@ dashboard/
   repeticion.py          prepares the data of the Live replay page (flights, pairs and events)
   graficos.py            functions that return the Plotly figures
   estilo.py              the only place with colours, fonts and sizes (and the Plotly template)
-  paginas/               one file per page (overview, replay, airspace, separations, turn, nadp, threshold,
-                         explorer, methodology) and comun.py with the pieces they share
+  paginas/               one file per page (overview, replay, juego, airspace, separations, turn, nadp,
+                         threshold, explorer, methodology) and comun.py with the pieces they share
+  paginas/juego.py       the "Be the controller" mini-game (rounds with the real pairs of separations.csv)
   assets/estilo.css      layout of the page, using the CSS variables written by estilo.py
   assets/replay.js       animation of the Live replay page (it runs in the browser)
+  assets/radar.js        radar scope of the Live replay page (a canvas with the same clock as the map)
+  assets/efectos.js      count-up animation of the figures of the indicator cards
 requirements.txt         libraries and versions
 ```
 
@@ -477,7 +480,7 @@ Wake table (TWR distance and time; TMA the same distances, no time):
 | --- | --- | --- | --- |
 | Super Heavy | 6 NM (2 min) | 7 NM (3 min) | 8 NM (3 min) |
 | Heavy | 4 NM (no time) | 5 NM (2 min) | 6 NM (2 min) |
-| Medium | — | — | 5 NM (2 min) |
+| Medium | n/a | n/a | 5 NM (2 min) |
 
 LoA table, same SID / different SID (NM):
 
@@ -518,30 +521,36 @@ python -m dashboard.app
 
 ### Layout
 
-- **Header:** title, period selector (a list with Full day, the main period and the one selected at the
-  start, and the six 4-hour slots, 00:00-04:00 to 20:00-24:00; a period without results is disabled and a
-  warning says so) and the source of the data, with the hours covered by the radar detections of the
-  period. Only if some departures of the period have no radar data (`departures_without_radar.csv` has
-  rows) it adds how many are not shown; with the data of the test day it never happens.
-- **Filters** (left panel, they affect every page): runway, ATOT time range, airline (first 3 letters of
-  the callsign), aircraft type, wake category and SID, with a "Reset filters" button and the number of
-  departures that match. The time range of each period is the one of its definition (04:00-08:00 for the
-  04-08 period, as in `main.py`). Tables of one departure keep the departures that match; a pair of
-  consecutive departures is kept when its **follower** matches, because the separation is measured on the
-  follower. Every figure of every page comes from the same filtered tables, so the numbers agree between
-  pages (in the full day: 524 departures and 523 pairs; in 04:00-08:00: 120 and 119).
+- **Header:** a small radar scope as logo, title, period selector (a list with Full day, the main period and
+  the one selected at the start, and the six 4-hour slots, 00:00-04:00 to 20:00-24:00; a period without
+  results is disabled and a warning says so), the UTC hours of the selected period and the source of the
+  data, with the hours covered by the radar detections of the period. Only if some departures of the period
+  have no radar data (`departures_without_radar.csv` has rows) it adds how many are not shown; with the data
+  of the test day it never happens.
+- **Filters** (left panel, they affect every page): runway (RWY 24L and RWY 06R tick boxes; with both
+  unticked no departure matches), ATOT time range (UTC), "Airline (callsign prefix)" (first 3 letters of the
+  callsign), aircraft type, wake category and SID (an empty list means all), with a "Reset filters" button
+  and the number of departures that match. The time range of each period is the one of its definition
+  (04:00-08:00 for the 04-08 period, as in `main.py`). Tables of one departure keep the departures that
+  match; a pair of consecutive departures is kept when its **follower** matches, because the separation is
+  measured on the follower. Every figure of every page comes from the same filtered tables, so the numbers
+  agree between pages (in the full day: 524 departures and 523 pairs; in 04:00-08:00: 120 and 119). When no
+  departure matches, every page says so and asks to reset the filters.
+- **Tabs:** Overview, Live replay, Be the controller, 3D view, Separations, Turn 24L, NADP 24L, Threshold,
+  Flight explorer and Methodology.
 
 ### Pages
 
 | Page | Content |
 | --- | --- |
-| Overview | indicators of every analysis, map of all the trajectories by runway, departures per hour, infringements by separation type, donuts of the departures by runway and of the pairs that comply with each minimum |
-| Live replay | replay of the period on the map: each departure moves with its callsign, altitude and the tail of its last 2 minutes, and every pair of consecutive departures in the air at the same time is joined by a line with its live distance (green: separated, amber: below its wake minimum, red: below 3 NM). Play / pause, speed (1× to 120×), time bar, "previous / next event" and a list of events to jump to (infringements, the closest pair, turns before 402 ft); live indicators (aircraft in the air, departures so far, closest pair now), tables of the aircraft in the air and of the pairs, and vertical profile (distance from the DER against altitude, with 402, 500, 800, 3000 and 6000 ft). The animation runs in the browser (`assets/replay.js`): positions are interpolated linearly between detections, as in `interpolacion.py`. The official infringements are those of the Separations page |
-| 3D view | every trajectory in 3D (east, north and altitude, in the stereographic plane of the analysis), coloured by runway, NADP, start of the turn or wake category, with the runway, DVOR BCN and radial 234 on the ground; with the start of the turn, the 402 and 500 ft planes over the end of the 24L and the point where each turn starts; a flight can be highlighted |
-| Separations | pairs analysed, LoA infringements, closest distance and pairs with wake separation; summary table (radar / wake / LoA × TWR and TMA infringements and operational losses, "x of N", green if 0, red if not, n/a where it does not apply); donuts of compliance with each minimum; TWR and TMA distance histograms with the 3 NM line; time between departures against TWR distance; LoA compliance by engine class and SID (horizontal bars, "x of N"); statistics of the TWR distance and of the minimum TMA distance (mean, variance, standard deviation, P95, minimum and maximum) and infringing pairs, for all the pairs and by group, with a selector: wake pair, same / different SID, follower company, follower aircraft type, SID pair or runways (the 10 groups with more pairs and the rest in "Others"); table of pairs with the runway of each aircraft; map and distance over time of the pair clicked in the table, with a button that opens the Live replay just before the pair |
-| Turn 24L | turns detected, % in the 402-500 ft window of the SID chart (with the early and late ones), % started below 500 ft, median altitude, R-234 crossings, median radial; map of the starts of turn (Early / In window / Late) with DVOR BCN and R-234; histograms of the altitude (402 and 500 ft lines) and of the radial (234 line); donuts of the window and of the detection method; altitude by SID (one box per SID); sensitivity table (why 3° and 2°); table of departures |
+| Overview | four large indicators (departures, pairs analysed, LoA infringements, closest pair) and a row with the rest (radar and wake infringements, NADP 1 / 2, turns in the 402-500 ft window, R-234 (DVOR BCN) crossings, median altitude at the DER); "Briefing": up to four numbered sentences that sum up the period with the current filters (busiest hour and 10 minutes, most infringed minimum, closest pair, turns in the window); map of all the trajectories by runway; "Timeline": departures every 10 minutes with a mark for each infringing pair (clicking a mark opens Live replay at that moment); departures per hour, infringements by separation type, donuts of the departures by runway and of the pairs that comply with each minimum |
+| Live replay | replay of the period, with a large UTC clock. On the map each departure moves with its callsign, altitude and the tail of its last 2 minutes, and every pair of consecutive departures in the air at the same time is joined by a line with its live distance (green: separated, amber: below its wake minimum, red: below 3 NM). The "Map" / "Radar scope" buttons change the map for a radar scope (`assets/radar.js`): range rings around DVOR BCN, the runway and R-234, a rotating beam and an echo of each aircraft with its label (callsign, altitude in hundreds of feet and IAS), with the same clock as the map. Play / pause, speed (1× to 120×), time bar, "previous / next event" and a list of events to jump to (infringements, the closest pair, turns before 402 ft); live indicators (aircraft in the air, departures so far, closest pair, events passed). "Flight strips": one strip per aircraft in the air, newest on top, with callsign, type, wake, SID, runway, ATOT, altitude, IAS, phase and a bar that fills up to 6000 ft; clicking a strip, an aircraft or an echo makes the camera follow it. "Pairs in the air": live distance, altitude difference, minimum and status of each pair, closest first. A pop-up alert shows when a pair goes below its minimum after 0.5 NM from the DER. Vertical profile (distance from the DER against altitude, with 402, 500, 800, 3000 and 6000 ft). Keyboard shortcuts, listed below the controls: Space play / pause, ← → previous / next event, 1-5 speed, V map / radar scope, F follow the latest departure, Esc stop following. The animation runs in the browser (`assets/replay.js`): positions are interpolated linearly between detections, as in `interpolacion.py`. The official infringements are those of the Separations page |
+| Be the controller | mini-game with the real pairs of the period measured in the TWR zone: the leader and the follower are shown as flight strips (type, wake category, engine class, SID, ATOT, runway), with the time between take-offs and whether they fly the same SID group, but not the distance. Two questions: which minimum applies in the TWR zone (3 to 9 NM, the largest of radar, wake and LoA) and whether any minimum was infringed. "Check" reveals the answer with its explanation (each minimum and the measured distance) and adds one point per right answer; the round is then closed (answers and Check disabled) until "Next pair". Half of the rounds are infringing pairs. Score board with points, rounds, accuracy, streak and best streak (kept while the dashboard is open; "Reset score" sets it to zero) and a button to watch the pair in Live replay |
+| 3D view | every trajectory in 3D (east, north and altitude, in the stereographic plane of the analysis), coloured by runway, NADP, start of the turn or wake category, with the runway, DVOR BCN and R-234 (DVOR BCN) on the ground; with the start of the turn, the 402 and 500 ft planes over the end of the 24L and the point where each turn starts; a flight can be highlighted |
+| Separations | pairs analysed, LoA infringements, closest distance and pairs with wake separation; summary table (radar / wake / LoA × TWR and TMA infringements and operational losses, "x of N", green if 0, red if not, n/a where it does not apply); donuts of compliance with each minimum; TWR and TMA distance histograms with the 3 NM line; time between departures against TWR distance; LoA compliance by engine class and SID (horizontal bars, "x of N"); statistics of the TWR distance and of the minimum TMA distance (mean, variance, standard deviation, P95, minimum and maximum) and infringing pairs, for all the pairs and by group, with a selector: wake pair, same / different SID, follower airline, follower aircraft type, SID pair or runways (the 10 groups with more pairs and the rest in "Others"); table of pairs with the runway of each aircraft; map and distance over time of the pair clicked in the table, with a button that opens the Live replay just before the pair |
+| Turn 24L | turns detected, % in the 402-500 ft window of the SID chart (with the early and late ones), % started below 500 ft, median altitude, R-234 (DVOR BCN) crossings, median radial; map of the starts of turn (Early / In window / Late) with DVOR BCN and R-234 (DVOR BCN); histograms of the altitude (402 and 500 ft lines) and of the radial (234 line); donuts of the window and of the detection method; altitude by SID (one box per SID); sensitivity table (why 3° and 2°); table of departures |
 | NADP 24L | % NADP 1 / NADP 2, threshold (15 kt), median IAS at 800 and 3000 ft, NA; histogram of the IAS difference with the threshold and the two zones; IAS at 800 ft against IAS at 3000 ft with the diagonal; NADP by airline, by aircraft type and by SID (the 10 with most departures and the rest in "Others"; "x of N" = departures flying NADP 1 of the total); donut NADP 1 / NADP 2 / NA; "Try another threshold": a slider that classifies the departures again with another threshold (0 to 40 kt), with the histogram and the share of NADP 1 for every threshold; sensitivity table; table |
-| Threshold | statistics table of both runways (departures, aircraft inside the polygon / total, median, P95, P99, mean, number and percentage never inside, mean 1 s samples inside); altitude and IAS by SID, company or aircraft type (median, P95, mean; selector); runway selector; indicators, altitude histogram (80 ft steps) and IAS histogram; altitude by SID (one box per SID); close-up map of the DER with the THR polygon, the DER line and the sample taken of each departure; "Try another polygon width": a slider with the half-width of the polygon (10 to 150 m) that gives the departures of each runway never inside, with the curve of % never inside for every width and the histogram of THR_MIN_LATERAL_M; table |
+| Threshold | statistics table of both runways (departures, aircraft inside the polygon / total, median, P95, P99, mean, number and percentage never inside, mean 1 s samples inside); altitude and IAS by SID, airline or aircraft type (median, P95, mean; selector); runway selector; indicators, altitude histogram (80 ft steps) and IAS histogram; altitude by SID (one box per SID); close-up map of the DER with the THR polygon, the DER line and the sample taken of each departure; "Try another polygon width": a slider with the half-width of the polygon (10 to 150 m) that gives the departures of each runway never inside, with the curve of % never inside for every width and the histogram of THR_MIN_LATERAL_M; table |
 | Flight explorer | searchable list of flights; flight data (type, wake, engine class, SID and whether it was deduced, ATOT, NADP, threshold, start of turn, R-234, pairs with infringement); map of the trajectory with the key points (threshold, start of turn, 800 ft, 3000 ft); altitude and IAS profiles with the same points; "How the start of the turn is found": RA, change of TTA and heading against time with the ±3° bands and the start found; a button opens the Live replay just before the departure |
 | Methodology | data used with the table of the decoding of each `.ast` file (decoding_summary.csv), preparation (callsign, SID, altitude, projection, interpolation to 1 s), separations (with the wake and LoA tables), start of turn, NADP, threshold (with the corners of the polygon) and limitations |
 
@@ -550,16 +559,21 @@ name, without number and letter (`OLOXO1C` and `OLOXO` are `OLOXO`), when the na
 listed above. Any other SID keeps its full name (for example `LEBL1W`, written in two flight plans).
 
 Every chart has a clear title, axes with units and a one-line subtitle on how to read it; the reference
-lines (3 NM, LoA minimum, wake minimum, 402 and 500 ft, NADP threshold, R-234) are drawn and labelled. Tables can be
+lines (3 NM, LoA minimum, wake minimum, 402 and 500 ft, NADP threshold, R-234) are drawn and labelled.
+Technical terms (TWR, TMA, DER, LoA, NADP, R-234 and others) are underlined with dots and show their
+definition when the mouse is over them. The indicator cards count up to their value when they appear; an
+indicator of an infringement has a red border (and a badge "Infringement" or "OK" when its label does not
+already say it). Tables can be
 sorted, filtered and exported to CSV; long texts wrap and the whole text shows on hover. A table that is
 wider than its card (only with many columns on a small screen) shows a horizontal scroll bar below it.
 
 ### Look
 
-- The same dark control-room theme as the Project 2 application (cyan accent #33B8CC).
+- Dark control-room theme, close to the Project 2 application (cyan accent #3FD0DC), with Bahnschrift for
+  titles and a monospaced font for the figures.
 - Fixed colours with meaning everywhere: RWY 24L blue and RWY 06R orange; compliant green and infringement
   red, always with a text or a shape as well (OK / Infringement, circle / cross); NADP 1 lilac and NADP 2
   yellow. All texts have a WCAG contrast of at least 4.5:1.
 - Maps: CARTO tiles (no token needed), centred on LEBL with the runway drawn. Without internet the map
   background cannot be loaded: the page shows a warning and draws the data on a plain background.
-- Checked at 1280×720 (laptop) and 1920×1080.
+- Checked at 1366×768 and 1920×1080.

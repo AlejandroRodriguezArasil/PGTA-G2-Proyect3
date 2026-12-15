@@ -1010,6 +1010,16 @@ kbd {
 .juego-botones { display: flex; gap: var(--espacio-pequeno); flex-wrap: wrap; }
 .juego-boton { width: auto; padding: 8px 20px; }
 .juego-boton-suave { margin-left: auto; color: var(--texto-secundario); }
+/* Ronda comprobada: Check apagado y las respuestas elegidas se siguen viendo enteras (no se pueden cambiar) */
+.boton:disabled, .boton:disabled:hover {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: var(--control-borde);
+  color: var(--texto-secundario);
+  box-shadow: none;
+}
+.juego-opciones label:has(input:disabled):hover { transform: none; border-color: var(--control-borde); }
+.juego-opciones label:has(input:checked:disabled) { opacity: 1; border-color: var(--principal); }
 
 .juego-solucion { min-height: 260px; }
 .juego-espera {

@@ -45,6 +45,11 @@ MINIMA_RADAR_NM = 3
 OPCIONES_MINIMA_NM = [3, 4, 5, 6, 7, 8, 9]
 SI = "yes"
 NO = "no"
+
+# Clases de los botones Check y Next pair: el destacado es el que toca pulsar ahora (Check mientras se contesta,
+# Next pair cuando la ronda ya está comprobada)
+CLASE_BOTON_DESTACADO = "boton boton-principal juego-boton"
+CLASE_BOTON_NORMAL = "boton juego-boton"
 SEGUNDOS_POR_MINUTO = 60
 ANTELACION_REPETICION_S = 45           # "Watch in Live replay" empieza unos segundos antes de la medida
 
@@ -328,12 +333,30 @@ def sumar(marcador, puntos):
     return nuevo
 
 
-def opciones_minima():
-    """Opciones de la primera pregunta (botones de 3 a 9 NM)."""
+def opciones_minima(bloqueadas=False):
+    """Opciones de la primera pregunta (botones de 3 a 9 NM). Con bloqueadas=True no se pueden cambiar."""
     opciones = []
     for valor in OPCIONES_MINIMA_NM:
-        opciones.append({"label": str(valor) + " NM", "value": valor})
+        opciones.append({"label": str(valor) + " NM", "value": valor, "disabled": bloqueadas})
     return opciones
+
+
+def opciones_resultado(bloqueadas=False):
+    """Opciones de la segunda pregunta (Yes / No). Con bloqueadas=True no se pueden cambiar."""
+    return [{"label": "Yes, infringement", "value": SI, "disabled": bloqueadas},
+            {"label": "No, well separated", "value": NO, "disabled": bloqueadas}]
+
+
+def estado_controles(contestada):
+    """
+    Cómo quedan las preguntas y los botones según la ronda esté comprobada o no. Al pulsar Check la ronda se
+    cierra: las dos preguntas y el propio Check se desactivan (así no se puede cambiar la respuesta después de
+    ver la solución) y Next pair pasa a ser el botón destacado. Next pair lo vuelve a abrir todo.
+    Devuelve: opciones de la mínima, opciones del resultado, Check desactivado, clase de Check y clase de Next pair.
+    """
+    if contestada:
+        return opciones_minima(True), opciones_resultado(True), True, CLASE_BOTON_NORMAL, CLASE_BOTON_DESTACADO
+    return opciones_minima(False), opciones_resultado(False), False, CLASE_BOTON_DESTACADO, CLASE_BOTON_NORMAL
 
 
 def contenido(filtrados, marcador):
@@ -374,13 +397,12 @@ def contenido(filtrados, marcador):
         ], className="juego-pregunta"),
         html.Div([
             html.Div("2. Was any minimum infringed?", className="juego-enunciado"),
-            dcc.RadioItems(id=ID_RESULTADO, options=[{"label": "Yes, infringement", "value": SI},
-                                                    {"label": "No, well separated", "value": NO}],
-                           value=None, inline=True, className="selector-periodo juego-opciones"),
+            dcc.RadioItems(id=ID_RESULTADO, options=opciones_resultado(), value=None, inline=True,
+                           className="selector-periodo juego-opciones"),
         ], className="juego-pregunta"),
         html.Div([
-            html.Button("Check", id=ID_COMPROBAR, n_clicks=0, className="boton boton-principal juego-boton"),
-            html.Button("Next pair ▶", id=ID_SIGUIENTE, n_clicks=0, className="boton juego-boton"),
+            html.Button("Check", id=ID_COMPROBAR, n_clicks=0, className=CLASE_BOTON_DESTACADO),
+            html.Button("Next pair ▶", id=ID_SIGUIENTE, n_clicks=0, className=CLASE_BOTON_NORMAL),
             html.Button("Reset score", id=ID_REINICIAR, n_clicks=0, className="boton juego-boton juego-boton-suave"),
         ], className="juego-botones"),
     ], className="juego-preguntas")

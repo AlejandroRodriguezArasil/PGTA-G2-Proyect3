@@ -551,23 +551,38 @@ def ver_marca_en_repeticion(clic):
     Output(juego.ID_PREGUNTA, "children"), Output(juego.ID_RONDA, "data", allow_duplicate=True),
     Output(juego.ID_MINIMA, "value"), Output(juego.ID_RESULTADO, "value"),
     Output(juego.ID_SOLUCION, "children", allow_duplicate=True),
+    Output(juego.ID_MINIMA, "options", allow_duplicate=True),
+    Output(juego.ID_RESULTADO, "options", allow_duplicate=True),
+    Output(juego.ID_COMPROBAR, "disabled", allow_duplicate=True),
+    Output(juego.ID_COMPROBAR, "className", allow_duplicate=True),
+    Output(juego.ID_SIGUIENTE, "className", allow_duplicate=True),
     Input(juego.ID_SIGUIENTE, "n_clicks"),
     State(juego.ID_PAREJAS, "data"), State(juego.ID_RONDA, "data"),
     prevent_initial_call=True,
 )
 def siguiente_ronda(pulsaciones, parejas, ronda):
-    """Botón "Next pair": otra pareja al azar (distinta de la actual) y las respuestas en blanco."""
+    """
+    Botón "Next pair": otra pareja al azar (distinta de la actual), las respuestas en blanco y las preguntas y el
+    botón Check otra vez activos (la ronda nueva está abierta).
+    """
     if not pulsaciones:
-        return no_update, no_update, no_update, no_update, no_update
+        return (no_update, no_update, no_update, no_update, no_update,
+                no_update, no_update, no_update, no_update, no_update)
     numero = juego.elegir_pareja(parejas, ronda["numero"])
+    minimas, resultados, check_desactivado, clase_check, clase_siguiente = juego.estado_controles(False)
     return (juego.pregunta(parejas[numero]), {"numero": numero, "contestada": False}, None, None,
-            juego.espera())
+            juego.espera(), minimas, resultados, check_desactivado, clase_check, clase_siguiente)
 
 
 @callback(
     Output(juego.ID_SOLUCION, "children", allow_duplicate=True),
     Output(juego.ID_MARCADOR, "data", allow_duplicate=True), Output(juego.ID_TABLERO, "children", allow_duplicate=True),
     Output(juego.ID_RONDA, "data", allow_duplicate=True),
+    Output(juego.ID_MINIMA, "options", allow_duplicate=True),
+    Output(juego.ID_RESULTADO, "options", allow_duplicate=True),
+    Output(juego.ID_COMPROBAR, "disabled", allow_duplicate=True),
+    Output(juego.ID_COMPROBAR, "className", allow_duplicate=True),
+    Output(juego.ID_SIGUIENTE, "className", allow_duplicate=True),
     Input(juego.ID_COMPROBAR, "n_clicks"),
     State(juego.ID_MINIMA, "value"), State(juego.ID_RESULTADO, "value"),
     State(juego.ID_PAREJAS, "data"), State(juego.ID_RONDA, "data"), State(juego.ID_MARCADOR, "data"),
@@ -575,18 +590,23 @@ def siguiente_ronda(pulsaciones, parejas, ronda):
 )
 def comprobar_respuesta(pulsaciones, minima, veredicto, parejas, ronda, marcador):
     """
-    Botón "Check": descubre la respuesta de la pareja y suma los puntos. Una ronda solo puntúa una vez (si se
-    vuelve a pulsar, no cambia nada) y hay que haber contestado las dos preguntas.
+    Botón "Check": descubre la respuesta de la pareja, suma los puntos y cierra la ronda (preguntas y Check
+    desactivados hasta pulsar Next pair). Una ronda solo puntúa una vez (si llegara otra pulsación, no cambia
+    nada) y hay que haber contestado las dos preguntas.
     """
+    sin_cambios = (no_update, no_update, no_update, no_update, no_update, no_update, no_update, no_update, no_update)
     if not pulsaciones or ronda["contestada"]:
-        return no_update, no_update, no_update, no_update
+        return sin_cambios
     if minima is None or veredicto is None:
-        return juego.espera("Answer both questions first, then press Check."), no_update, no_update, no_update
+        return (juego.espera("Answer both questions first, then press Check."), no_update, no_update, no_update,
+                no_update, no_update, no_update, no_update, no_update)
     pareja = parejas[ronda["numero"]]
     puntos = juego.puntuar(pareja, minima, veredicto)
     nuevo = juego.sumar(marcador, puntos)
+    minimas, resultados, check_desactivado, clase_check, clase_siguiente = juego.estado_controles(True)
     return (juego.solucion(pareja, minima, veredicto, puntos), nuevo, juego.tablero(nuevo),
-            {"numero": ronda["numero"], "contestada": True})
+            {"numero": ronda["numero"], "contestada": True},
+            minimas, resultados, check_desactivado, clase_check, clase_siguiente)
 
 
 @callback(
