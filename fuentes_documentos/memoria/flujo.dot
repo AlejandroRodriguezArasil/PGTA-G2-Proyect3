@@ -1,0 +1,27 @@
+digraph G {
+  graph [rankdir=TB, nodesep=0.18, ranksep=0.22, fontname="TeX Gyre Termes", bgcolor="white", pad=0.05];
+  node [shape=box, style="rounded,filled", fillcolor="#f4f6f8", color="#5a6b7c", penwidth=0.8, fontname="TeX Gyre Termes", fontsize=10, margin="0.08,0.04", height=0.3];
+  edge [color="#5a6b7c", penwidth=0.8, arrowsize=0.55];
+  ast [label="Six .ast files\n(00–04 h … 20–24 h)", shape=folder, fillcolor="#e8eef7"];
+  xls [label="Flight plans and tables\n(4 Excel files)", shape=folder, fillcolor="#e8eef7"];
+  dec [label="asterix.py + P2 decoder\nCAT048, filters, one QNH stream"];
+  rcsv [label="radar_HH-HH.csv\n140,072 messages", shape=note, fillcolor="#ffffff"];
+  pla [label="planes.py\nrunways, SID, engine class, SID group"];
+  rad [label="radar.py\ncallsign, detections per plan, (x, y)"];
+  alt [label="altitud.py\nQNH altitude when missing"];
+  itp [label="interpolacion.py\n1 s samples"];
+  sep [label="separaciones.py\nradar · wake · LoA", fillcolor="#fdf1e6"];
+  vir [label="viraje.py\nstart of turn, R-234", fillcolor="#fdf1e6"];
+  nad [label="nadp.py\nIAS 800 / 3000 ft", fillcolor="#fdf1e6"];
+  umb [label="umbral.py\nTHR polygon", fillcolor="#fdf1e6"];
+  res [label="resultados/<period>/\n9 CSV + 1 KML per period", shape=note, fillcolor="#ffffff"];
+  das [label="dashboard (Dash + Plotly)\n10 pages, only reads CSV", fillcolor="#e6f4ec"];
+  ast -> dec -> rcsv -> rad;
+  xls -> pla -> rad;
+  rad -> alt -> itp;
+  alt -> sep;
+  itp -> vir; itp -> nad; itp -> umb;
+  {sep vir nad umb} -> res -> das;
+  {rank=same; ast; xls}
+  {rank=same; sep; vir; nad; umb}
+}

@@ -149,7 +149,7 @@ open, close it first: Windows does not let it be overwritten.
 
 ## User manual
 
-`User_Manual.pdf` (23 pages, in English, next to the `.exe`) is the guide for someone who has never seen the
+`User_Manual.pdf` (24 pages, in English, next to the `.exe`) is the guide for someone who has never seen the
 application: what it does, requirements, how to open and close the executable, the dashboard at a glance,
 the filters, every tab with numbered marks on its screenshot, the tables, the result files and
 troubleshooting.
@@ -157,30 +157,33 @@ troubleshooting.
 Its source is `fuentes_documentos/manual/manual.html`. To make the PDF again, double-click
 `fuentes_documentos/crear_manual.bat`: it prints the HTML to PDF with Microsoft Edge (headless, it comes with
 Windows) and writes `User_Manual.pdf` in the delivery folder, next to the `.exe`.
-The screenshots in `fuentes_documentos/manual/capturas/` are of the dashboard page in the browser (1280 × 800, full day
-period, real data) and of the console window of the executable; the numbered marks are red circles
-(#D62828) with a white border and a white number.
+The screenshots in `fuentes_documentos/manual/capturas/` are of the dashboard page in the browser
+(1440 × 900, period Full day, real data) and of the launcher window of the executable, with numbered red
+marks.
 
 ## Report
 
-`report/Report.pdf` (36 pages, in English) is the project report: introduction, data and tools, processing
-steps and methodology of each parameter, design decisions with the sensitivity tables, results of the full day
-and of 04:00-08:00, comparison of both periods, limitations and data anomalies, software (with the flow
-diagram), conclusions and the evaluation criteria with the part of the project that covers each one, with two
-annexes: all the pairs with some
-infringement in the full day (A) and the result files (B). All its
-numbers come from the result CSV files. Its source is `fuentes_documentos/memoria/memoria.html` (with its
-figures in `fuentes_documentos/memoria/figuras/`). To make it again, double-click
-`fuentes_documentos/crear_memoria.bat` (Microsoft Edge, headless): it writes `report/Report.pdf` and prints the
-software flow diagram (`fuentes_documentos/flujo/software_flow.html`) to `report/Software_flow_P3.pdf`.
+`report/Report.pdf` (8 pages, in English) is the project report, in the IEEE two-column paper format:
+abstract, input data, decoding and filtering, preparation of the data, the four analyses (separations, start
+of the turn, NADP and threshold) with their equations and a real example each, results of the full day and of
+04:00-08:00, software, validation and sensitivity, project management, conclusions, references and an
+appendix with the 50 pairs with an infringement. All its numbers come from the result CSV files.
+
+Its source is `fuentes_documentos/memoria/memoria.html`. Its figures (`fuentes_documentos/memoria/figuras/`)
+are made by `fuentes_documentos/memoria/figuras.py` from the result CSV files of `code/resultados/`; the flow
+diagram (`figuras/flujo.png`) comes from `fuentes_documentos/memoria/flujo.dot` with Graphviz, and
+`figuras/dashboard.png` is a montage of three screenshots of the dashboard. To make the PDF files again,
+double-click `fuentes_documentos/crear_memoria.bat` (Microsoft Edge, headless): it writes `report/Report.pdf`,
+prints the software flow diagram (`fuentes_documentos/flujo/software_flow.html`) to
+`report/Software_flow_P3.pdf` and the planning of the project (`fuentes_documentos/planning/planning.html`)
+to `report/Planning.pdf`.
 
 The delivery folder (`PGTA_Group_02_P3`) has `LEBLDeparturesAnalysis.exe`, `User_Manual.pdf`,
-`GitHub_Link.txt`, `code/` and `report/`, which holds `Report.pdf`, `Software_flow_P3.pdf`, `Planning.pdf` (planning of the project, made from
-`fuentes_documentos/planning/planning.html` by the same `crear_memoria.bat`), the filled form of the project
-(`Formulario_P3_G02.ods`, in Spanish, with the image of the THR polygon `THR_polygon_24L_06R.png`),
-`decoding_summary.csv` and one folder per period with a copy of the result files (CSV and KML):
-`full_day/` and `04-08/`, the two the assignment asks for, and also the other 4-hour slots (`00-04/`,
-`08-12/`, `12-16/`, `16-20/` and `20-24/`).
+`GitHub_Link.txt`, `code/` and `report/`. `report/` holds `Report.pdf`, `Software_flow_P3.pdf`, `Planning.pdf`,
+the filled form of the project (`Formulario_P3_G02.ods`, in Spanish, with `THR_polygon_24L_06R.png`, the image
+of the THR polygon, and `turn_24L_google_earth.png`), `decoding_summary.csv` and the result files (CSV and KML)
+of `full_day/` and `04-08/`, the two periods the assignment asks for. The other 4-hour slots are in
+`code/resultados/` and in the dashboard.
 
 ## Input data
 
