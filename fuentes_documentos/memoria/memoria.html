@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Adherence of LEBL Departures to the RNAV 1 SIDs - Report, PGTA Project 3, Group 02</title>
 <!--
-  Fuente de la memoria del proyecto 3 (report/Report.pdf). Formato de artículo IEEE a dos columnas, como la
+  Fuente de la memoria del proyecto 3 (report/Report_P3_PGTA_G02.pdf). Formato de artículo IEEE a dos columnas, como la
   memoria de referencia. Se convierte a PDF con crear_memoria.bat (Microsoft Edge en modo headless).
   Las figuras están en figuras/: las gráficas las hace figuras.py con los CSV de code/resultados y las
   capturas son del dashboard. Todas las cifras del texto salen de esos mismos CSV.
@@ -28,6 +28,7 @@
   }
   /* Cabecera a una columna: título, autores y afiliación */
   .titulo { text-align: center; font-size: 23pt; line-height: 1.15; margin: 1mm 0 4mm 0; font-weight: normal; }
+  .curso { text-align: center; font-size: 10pt; margin: -1mm 0 4mm 0; }
   .autores { display: flex; justify-content: center; gap: 16mm; text-align: center; font-size: 10pt; line-height: 1.3; margin-bottom: 7mm; }
   .autores i { font-size: 9pt; }
   /* Cuerpo a dos columnas */
@@ -68,6 +69,7 @@
   .ancha figcaption { max-width: 100%; }
   .refs { font-size: 8pt; line-height: 1.22; }
   .refs p { text-indent: -5mm; padding-left: 5mm; margin-bottom: .6mm; text-align: left; }
+  .cifras td.n { white-space: nowrap; }
   .apretada { font-size: 7.4pt; }
   .apretada td, .apretada th { white-space: nowrap; padding-left: .7mm; padding-right: .7mm; }
 </style>
@@ -75,6 +77,7 @@
 <body>
 
 <h1 class="titulo">Adherence of LEBL Departures to the RNAV 1 SIDs:<br>Separations, Turn, NADP and Threshold from ASTERIX Radar Data</h1>
+<div class="curso">PGTA, Project 3 · Group 02 · December 2026</div>
 <div class="autores">
   <div>Alejandro Rodríguez Arasil<br><i>EETAC</i><br><i>Universitat Politècnica de Catalunya</i><br>Castelldefels, Spain</div>
   <div>Pau Ramírez Hermoso<br><i>EETAC</i><br><i>Universitat Politècnica de Catalunya</i><br>Castelldefels, Spain</div>
@@ -223,6 +226,29 @@ well separated. That leaves 407 pairs with a TWR distance.</p>
   of engine and on whether the two aircraft follow the same SID. For two normal jets (class&nbsp;R) it is 5&nbsp;NM if they
   share the SID group and 3&nbsp;NM if they do not. It is only checked in the TWR zone.</li>
 </ul>
+<p>Table&nbsp;III has the values given in the assignment [1]. The columns are the follower. In the LoA part, the first number is for the same SID and the
+second one for different SIDs. The engine classes are HP (high performance), R (jet), LP (low performance) and NR (not a
+jet, in three groups by speed).</p>
+<div class="tabla">
+  <div class="rot">Table III<br>Wake and LoA Minimum Distances (NM)</div>
+  <table class="apretada">
+    <thead><tr><th>Wake: leader</th><th class="n">Heavy</th><th class="n">Medium</th><th class="n">Light</th></tr></thead>
+    <tbody><tr><td>Super Heavy</td><td class="n">6 (2 min)</td><td class="n">7 (3 min)</td><td class="n">8 (3 min)</td></tr>
+<tr><td>Heavy</td><td class="n">4</td><td class="n">5 (2 min)</td><td class="n">6 (2 min)</td></tr>
+<tr><td>Medium</td><td class="n">–</td><td class="n">–</td><td class="n">5 (2 min)</td></tr>
+</tbody>
+  </table>
+  <table class="apretada" style="margin-top:1.4mm">
+    <thead><tr><th>LoA: leader</th><th class="n">HP</th><th class="n">R</th><th class="n">LP</th><th class="n">NR+</th><th class="n">NR−</th><th class="n">NR</th></tr></thead>
+    <tbody><tr><td>HP</td><td class="n">5/3</td><td class="n">5/3</td><td class="n">5/3</td><td class="n">3/3</td><td class="n">3/3</td><td class="n">3/3</td></tr>
+<tr><td>R</td><td class="n">7/5</td><td class="n">5/3</td><td class="n">5/3</td><td class="n">3/3</td><td class="n">3/3</td><td class="n">3/3</td></tr>
+<tr><td>LP</td><td class="n">8/6</td><td class="n">6/4</td><td class="n">5/3</td><td class="n">3/3</td><td class="n">3/3</td><td class="n">3/3</td></tr>
+<tr><td>NR+</td><td class="n">11/8</td><td class="n">9/6</td><td class="n">9/6</td><td class="n">5/3</td><td class="n">3/3</td><td class="n">3/3</td></tr>
+<tr><td>NR−</td><td class="n">9/9</td><td class="n">9/9</td><td class="n">9/9</td><td class="n">9/6</td><td class="n">5/3</td><td class="n">3/3</td></tr>
+<tr><td>NR</td><td class="n">9/9</td><td class="n">9/9</td><td class="n">9/9</td><td class="n">9/9</td><td class="n">9/9</td><td class="n">5/3</td></tr>
+</tbody>
+  </table>
+</div>
 <p>When a pair is below one of these minima, it is called an infringement. That does not always mean danger, because the
 aircraft can be at very different altitudes. It is only an <i>operational loss of separation</i> when they are
 also less than 1000&nbsp;ft apart vertically.</p>
@@ -289,13 +315,32 @@ enters the rectangle, it means that it turned before getting there.</p>
 from the centre line, and the few that are left are much more spread out.</p>
 
 <h2>IX. Results</h2>
-<p>Table&nbsp;III has all the results for the whole day and for the period from 04:00 to 08:00. In general the two look
+<p>Table&nbsp;IV has all the results for the whole day and for the period from 04:00 to 08:00. In general the two look
 alike. The biggest difference is that in the morning there are no radar or wake infringements.</p>
 
+
+<h3>A. Separations</h3>
+<p>Most pairs are between 4 and 6&nbsp;NM apart (Fig.&nbsp;4), and there are usually about 96 seconds between one take-off
+and the next. The minimum that is broken most often is, by far, the LoA: 48 pairs, which is 9.2&nbsp;% of the total.</p>
+<figure>
+  <img src="figuras/distancias.png" alt="">
+  <figcaption>Fig. 4. Distance between consecutive departures during the whole day: near the runway (bars) and at their closest point later on (line).</figcaption>
+</figure>
+
+<p>Why does this happen? 45 of those 48 pairs are the same case: two jets, one behind the other, on the same SID. They need
+5&nbsp;NM, but they usually take off about 80 seconds apart, and in that time it is hard to get so far away. The
+TWR distance was measured in 129 pairs of this kind, and 35&nbsp;% of them did not reach the 5&nbsp;NM. Most of them were not far from it: half of these
+pairs were more than 4.3&nbsp;NM apart. Fig.&nbsp;5 shows that it also depends on how busy the airport is. There are no
+cases before 06:00, and the worst hour is from 12:00 to 13:00, with 8.</p>
+<figure>
+  <img src="figuras/horas.png" alt="">
+  <figcaption>Fig. 5. Departures per hour from each runway, and number of LoA infringements in each hour. Runway 06R was only used from 03:00 to 05:00.</figcaption>
+</figure>
+
 <div class="tabla ancha">
-  <div class="rot">Table III<br>Results of the Whole Day and of 04:00–08:00</div>
-  <table>
-    <thead><tr><th style="width:40%">Parameter</th><th class="n">Whole day</th><th class="n">04:00–08:00</th><th style="width:30%">Note</th></tr></thead>
+  <div class="rot">Table IV<br>Results of the Whole Day and of 04:00–08:00</div>
+  <table class="cifras">
+    <thead><tr><th style="width:36%">Parameter</th><th class="n">Whole day</th><th class="n">04:00–08:00</th><th style="width:29%">Note</th></tr></thead>
     <tbody>
       <tr class="grupo"><td colspan="4">Departures and pairs</td></tr>
       <tr><td>Departures</td><td class="n">524</td><td class="n">120</td><td>all with radar data</td></tr>
@@ -320,40 +365,28 @@ alike. The biggest difference is that in the morning there are no radar or wake 
       <tr><td>Late (500&nbsp;ft or above)</td><td class="n">407 (82.1&nbsp;%)</td><td class="n">72 (76.6&nbsp;%)</td><td></td></tr>
       <tr><td>Started below 500&nbsp;ft</td><td class="n">89 (17.9&nbsp;%)</td><td class="n">22 (23.4&nbsp;%)</td><td></td></tr>
       <tr><td>Altitude: median / P95 (ft)</td><td class="n">613 / 847</td><td class="n">588 / 871</td><td>QNH altitude</td></tr>
+      <tr><td>Altitude: mean / SD (ft)</td><td class="n">619 / 169</td><td class="n">598 / 166</td><td></td></tr>
+      <tr><td>Latitude: mean / SD (°N)</td><td class="n">41.2804 / 0.0021</td><td class="n">41.2807 / 0.0022</td><td></td></tr>
+      <tr><td>Longitude: mean / SD (°E)</td><td class="n">2.0695 / 0.0044</td><td class="n">2.0707 / 0.0043</td><td></td></tr>
+      <tr><td><i>x</i>: mean / SD (NM)</td><td class="n">17.05 / 0.20</td><td class="n">17.11 / 0.19</td><td>stereographic plane</td></tr>
+      <tr><td><i>y</i>: mean / SD (NM)</td><td class="n">9.91 / 0.12</td><td class="n">9.93 / 0.13</td><td>stereographic plane</td></tr>
       <tr><td>Radial from DVOR BCN: median (range)</td><td class="n">226.2° (217–230)</td><td class="n">225.6° (217–230)</td><td>south of R-234</td></tr>
       <tr><td>Departures crossing R-234</td><td class="n">0 (0.0&nbsp;%)</td><td class="n">0 (0.0&nbsp;%)</td><td>% of the 497 / 94 RWY 24L departures</td></tr>
       <tr class="grupo"><td colspan="4">NADP, RWY 24L</td></tr>
       <tr><td>NADP 1</td><td class="n">98 (19.8&nbsp;%)</td><td class="n">8 (8.5&nbsp;%)</td><td>% of the 496 / 94 classified</td></tr>
       <tr><td>NADP 2</td><td class="n">398 (80.2&nbsp;%)</td><td class="n">86 (91.5&nbsp;%)</td><td></td></tr>
       <tr><td>Not classified</td><td class="n">1 (0.2&nbsp;%)</td><td class="n">0 (0.0&nbsp;%)</td><td>SWT220 sends no speed data</td></tr>
-      <tr><td>Median IAS at 800 / 3000&nbsp;ft (kt)</td><td class="n">161 / 212</td><td class="n">159 / 215</td><td></td></tr>
+      <tr><td>IAS at 800&nbsp;ft: median / mean / SD (kt)</td><td class="n">161 / 161.4 / 8.6</td><td class="n">159 / 158.8 / 8.0</td><td></td></tr>
+      <tr><td>IAS at 3000&nbsp;ft: median / mean / SD (kt)</td><td class="n">212 / 205.1 / 25.7</td><td class="n">215 / 214.0 / 22.0</td><td></td></tr>
       <tr class="grupo"><td colspan="4">Over the threshold (DER)</td></tr>
-      <tr><td>24L: altitude median / P95 (ft)</td><td class="n">366 / 632</td><td class="n">383 / 640</td><td></td></tr>
-      <tr><td>24L: IAS median / P95 (kt)</td><td class="n">162 / 173</td><td class="n">161 / 170</td><td></td></tr>
-      <tr><td>06R: altitude median / P95 (ft)</td><td class="n">398 / 694</td><td class="n">402 / 695</td><td></td></tr>
-      <tr><td>06R: IAS median / P95 (kt)</td><td class="n">161 / 169</td><td class="n">160.5 / 169</td><td></td></tr>
-      <tr><td>Turned before the threshold filter</td><td class="n">24L 7 (1.4&nbsp;%), 06R 0</td><td class="n">24L 3 (3.2&nbsp;%), 06R 0</td><td>never inside the polygon</td></tr>
+      <tr><td>24L: altitude median / P95 / mean / SD (ft)</td><td class="n">366 / 632 / 383 / 136</td><td class="n">383 / 640 / 405 / 125</td><td></td></tr>
+      <tr><td>24L: IAS median / P95 / mean / SD (kt)</td><td class="n">162 / 173 / 161.6 / 7.3</td><td class="n">161 / 170 / 160.1 / 6.7</td><td></td></tr>
+      <tr><td>06R: altitude median / P95 / mean / SD (ft)</td><td class="n">398 / 694 / 461 / 202</td><td class="n">402 / 695 / 466 / 204</td><td></td></tr>
+      <tr><td>06R: IAS median / P95 / mean / SD (kt)</td><td class="n">161 / 169 / 159.9 / 7.5</td><td class="n">160.5 / 169 / 159.6 / 7.5</td><td></td></tr>
+      <tr><td>Turned before the threshold filter</td><td class="n">24L 7 (1.4&nbsp;%), 06R 0</td><td class="n">24L 3 (3.2&nbsp;%), 06R 0</td><td>VLG6516 has a data gap</td></tr>
     </tbody>
   </table>
 </div>
-
-<h3>A. Separations</h3>
-<p>Most pairs are between 4 and 6&nbsp;NM apart (Fig.&nbsp;4), and there are usually about 96 seconds between one take-off
-and the next. The minimum that is broken most often is, by far, the LoA: 48 pairs, which is 9.2&nbsp;% of the total.</p>
-<figure>
-  <img src="figuras/distancias.png" alt="">
-  <figcaption>Fig. 4. Distance between consecutive departures during the whole day: near the runway (bars) and at their closest point later on (line).</figcaption>
-</figure>
-
-<p>Why does this happen? 45 of those 48 pairs are the same case: two jets, one behind the other, on the same SID. They need
-5&nbsp;NM, but they usually take off about 80 seconds apart, and in that time it is hard to get so far away. The
-TWR distance was measured in 129 pairs of this kind, and 35&nbsp;% of them did not reach the 5&nbsp;NM. Most of them were not far from it: half of these
-pairs were more than 4.3&nbsp;NM apart. Fig.&nbsp;5 shows that it also depends on how busy the airport is. There are no
-cases before 06:00, and the worst hour is from 12:00 to 13:00, with 8.</p>
-<figure>
-  <img src="figuras/horas.png" alt="">
-  <figcaption>Fig. 5. Departures per hour from each runway, and number of LoA infringements in each hour. Runway 06R was only used from 03:00 to 05:00.</figcaption>
-</figure>
 
 <p>The other two minima are almost always respected. Only 3 pairs went below 3&nbsp;NM: MAC374N and VLG7LY (2.95&nbsp;NM),
 TVF42PY and VLG6504 (2.73&nbsp;NM), and EJU4384 and VLG3070 (2.93&nbsp;NM, only in the TMA zone). For wake turbulence there
@@ -361,11 +394,11 @@ are 2 cases, and they missed the 2 minutes by very little: VLG8DC took off 116 s
 seconds after another one. In distance they were fine: more than 6&nbsp;NM in the measurement near the runway.</p>
 <p>The most important result is that there were no operational losses of separation. In all the 50 pairs with an
 infringement, the aircraft were more than 1000&nbsp;ft apart in altitude at that moment. The Appendix has the complete list.</p>
-<p>Table&nbsp;IV compares the distances by type of pair. Behind a Heavy, the aircraft leave 2.3&nbsp;NM more than in a normal
+<p>Table&nbsp;V compares the distances by type of pair. Behind a Heavy, the aircraft leave 2.3&nbsp;NM more than in a normal
 pair of Mediums, which makes sense because of the wake. And two aircraft on the same SID leave 0.6&nbsp;NM more than two
 on different SIDs, although, as explained above, this is often not enough for the LoA.</p>
 <div class="tabla">
-  <div class="rot">Table IV<br>TWR Distance by Group, Whole Day (NM)</div>
+  <div class="rot">Table V<br>TWR Distance by Group, Whole Day (NM)</div>
   <table class="apretada">
     <thead><tr><th>Group</th><th class="n">Pairs</th><th class="n">Mean</th><th class="n">SD</th><th class="n">Var.</th><th class="n">P95</th><th class="n">Min</th><th class="n">Max</th></tr></thead>
     <tbody><tr><td>All pairs</td><td class='n'>407</td><td class='n'>5.24</td><td class='n'>1.37</td><td class='n'>1.87</td><td class='n'>7.71</td><td class='n'>2.73</td><td class='n'>10.06</td></tr>
@@ -397,12 +430,12 @@ the turns start less than 0.24&nbsp;NM after the end of the runway, and 50 of th
 <p>NADP&nbsp;2 is clearly the most common: 398 departures (80.2&nbsp;%), against 98 (19.8&nbsp;%) with NADP&nbsp;1. One flight,
 SWT220, could not be classified because it does not send its speed. The two groups behave in very different ways. Those with
 NADP&nbsp;1 reach 3000&nbsp;ft at practically the same speed that they had at 800&nbsp;ft, while those with NADP&nbsp;2 gain
-54&nbsp;kt (these are the medians).</p>
+54&nbsp;kt (these are the medians). It also depends a lot on the airline: the 194 Vueling departures that could be classified are all NADP&nbsp;2, and so are 71 of the 72 of Ryanair.</p>
 
 <h3>D. End of the Runway</h3>
 <p>The two runways are very similar here (Fig.&nbsp;7). The aircraft pass over the end of the runway at about 366&nbsp;ft on
-24L and 398&nbsp;ft on 06R, and at about 161&nbsp;kt on both. The altitudes on 06R vary a bit more. On 24L, 7 departures
-(1.4&nbsp;%) had already turned before reaching this point; on 06R, none.</p>
+24L and 398&nbsp;ft on 06R, and at about 161&nbsp;kt on both. The altitudes on 06R vary a bit more. On 24L, 7 departures (1.4&nbsp;%) never enter the rectangle, because they turn before reaching this point; on 06R, none. One of the
+seven, VLG6516, is not certain: the radar lost it for 20 seconds just there, and its path in that time is only a straight line between two points.</p>
 <figure>
   <img src="figuras/umbral.png" alt="">
   <figcaption>Fig. 7. Altitude and speed over the end of the runway during the whole day (490 departures from 24L and 27 from 06R).</figcaption>
@@ -413,21 +446,21 @@ NADP&nbsp;1 reach 3000&nbsp;ft at practically the same speed that they had at 80
 <p>The program is written in Python, with the libraries pandas (for the tables) and Dash and Plotly (for the dashboard).
 Fig.&nbsp;8 shows the steps. Each step is in its own file, so it is easy to find where to change a rule. For each
 period, the program saves nine CSV files and one KML file, which opens in Google Earth.</p>
-<figure>
-  <img src="figuras/flujo.png" alt="" style="width:86%; margin: 0 auto;">
-  <figcaption>Fig. 8. Steps of the program, from the ASTERIX files and the flight plans to the dashboard. The orange boxes are the four studies.</figcaption>
-</figure>
 
 <p>The dashboard does not calculate the results again: it reads those CSV files. This is why its numbers are the same as
 the ones in this report.</p>
 <p>If some data are missing, the program does not stop; it marks that flight or
 that pair and goes on. Decoding the whole day takes about one minute and calculating the results of all the periods takes
 less than another one. It needs less than 200&nbsp;MB of memory, because it reads the ASTERIX files little by little.</p>
+<figure>
+  <img src="figuras/flujo.png" alt="" style="width:86%; margin: 0 auto;">
+  <figcaption>Fig. 8. Steps of the program, from the ASTERIX files and the flight plans to the dashboard. The orange boxes are the four studies.</figcaption>
+</figure>
 <h3>B. The Executable</h3>
 <p>To use the program there is no need to install Python. <code>LEBLDeparturesAnalysis.exe</code> opens a window that asks
 for the folder with the ASTERIX files, shows the progress and then opens the dashboard in the browser. Section&nbsp;3 of the
-User Manual is a tutorial that explains how to load the files step by step, with a picture of each step. The ASTERIX files
-are too big to include in the submission, so without them the program uses data that are already
+User Manual is a tutorial that explains how to load the files step by step, with a picture of each step. The ASTERIX files are in a folder next to the program, which finds it by itself, but it is also possible to choose another
+folder. Without any ASTERIX files, the program uses data that are already
 decoded.</p>
 <h3>C. The Dashboard</h3>
 <p>The idea of the dashboard is that anyone can look for their own answers, not only read the ones in this report. It has ten pages, and on all
@@ -456,10 +489,10 @@ VLG234R and VLG1510, were also checked on the map. Finally, everything was run a
 results were the same.</p>
 <h3>B. What If the Limits Change?</h3>
 <p>Some of the limits are not in the assignment and had to be chosen, so it is important to see how much the results depend on them. For the turn, changing
-the roll angle makes almost no difference, but the heading does matter (Table&nbsp;V). With 1° instead of 2° there would be
+the roll angle makes almost no difference, but the heading does matter (Table&nbsp;VI). With 1° instead of 2° there would be
 89 turns in the window instead of 64. But the heading changes that much even when the aircraft is flying straight, so 2° is the better choice. In any case, the conclusion is the same with all of them: most aircraft turn late.</p>
 <div class="tabla">
-  <div class="rot">Table V<br>Sensitivity of the Start of the Turn (Whole Day)</div>
+  <div class="rot">Table VI<br>Sensitivity of the Start of the Turn (Whole Day)</div>
   <table>
     <thead><tr><th>RA (°)</th><th>HDG (°)</th><th class="n">Median (ft)</th><th class="n">&lt;&nbsp;500&nbsp;ft</th><th class="n">In window</th></tr></thead>
     <tbody>
@@ -476,7 +509,10 @@ other group. And at the end of the runway, with a narrower rectangle of 30&nbsp;
 (3.8&nbsp;%) would be left out instead of 7 (1.4&nbsp;%).</p>
 <h3>C. Limitations</h3>
 <p>The results are only as good as the data. The radar gives one point every 4 seconds, so the altitude at the start of a
-turn may be wrong by about 50&nbsp;ft. There are no data above 6000&nbsp;ft, and that is why there are 116 pairs without a TWR
+turn may be wrong by about 50&nbsp;ft. In 28 of the 496 turns the error is bigger, because the radar lost the aircraft, or its
+heading, when it was turning. In these cases the start is placed at the next point with data, which is late, and this is why
+some turns appear over the sea in Google Earth. Filling those gaps with a straight line from the last heading, the median would be 602&nbsp;ft instead of 613&nbsp;ft, and
+102 turns would start below 500&nbsp;ft instead of 89, so most aircraft would still turn late. There are no data above 6000&nbsp;ft, and that is why there are 116 pairs without a TWR
 distance. And, as explained before, some flights have an estimated QNH (12) or a SID worked out from the route
 (295).</p>
 
@@ -494,7 +530,7 @@ and the documents (33&nbsp;h). The tasks were followed on a board with three col
 <p>Not everything went as planned. The problem with the QNH when changing from one file to the next (Section&nbsp;III) took
 one more week than expected. On the other hand, the dashboard was started a week early, and that helped because
 it is easier to see a mistake on a map than in a table. After the oral presentation (17 December), some last changes were made on
-23 December: the percentages in the dashboard, the tutorial in the user manual and the text of the report and the manual.</p>
+23 and 24 December: the percentages in the dashboard, the tutorial in the user manual and the text of the report and the manual.</p>
 
 <h2>XIII. Conclusions</h2>
 <p>The main conclusion about the separations is that the hardest rule to follow is the LoA. 48 pairs (9.2&nbsp;%) did

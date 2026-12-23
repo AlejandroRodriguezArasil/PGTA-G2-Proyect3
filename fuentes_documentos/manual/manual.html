@@ -114,46 +114,49 @@ SIDs. It reads the radar data of a whole day, finds the departures from runways 
   <li><b>End of the runway</b>: how high and how fast the aircraft are when they pass over it.</li>
 </ul>
 <p>The results are saved in CSV files, and they can also be seen in a dashboard that opens in the browser. The report
-(<code>report/Report.pdf</code>) explains how each thing is calculated.</p>
+(<code>Report_P3_PGTA_G02.pdf</code>) explains how each thing is calculated.</p>
 
 <h3>2. Requirements</h3>
 <ul>
   <li>A Windows computer. There is no need to install Python or anything else.</li>
-  <li>The six ASTERIX files of the test day (from <code>P3_00h_04h.ast</code> to <code>P3_20h_00h.ast</code>). They are not
-  included because they are too big. The program also works without them (see the end of Section&nbsp;3).</li>
+  <li>The six ASTERIX files of the test day (from <code>P3_00h_04h.ast</code> to <code>P3_20h_00h.ast</code>). They are
+  included, in the folder <code>Asterix files - Radar data</code>. The program also works without them (see the end of
+  Section&nbsp;3).</li>
   <li>A web browser, such as Edge, Chrome or Firefox. The background of the maps needs an internet connection, but everything else
   works without it.</li>
 </ul>
-<div class="caja"><p><b>What is in the folder.</b> The program (<code>LEBLDeparturesAnalysis.exe</code>), this manual, the link to
-GitHub (<code>GitHub_Link.txt</code>), the code (<code>code/</code>) and the report with its results
-(<code>report/</code>).</p></div>
+<div class="caja"><p><b>What is in the folder.</b> The program (<code>LEBLDeparturesAnalysis.exe</code>), this manual, the report (<code>Report_P3_PGTA_G02.pdf</code>), the link to
+GitHub (<code>GitHub_Link.txt</code>), the ASTERIX files (<code>Asterix files - Radar data/</code>), the code
+(<code>code/</code>) and a folder with the results and the rest of the documents (<code>report/</code>).</p></div>
 
 <section class="capitulo">
 <h2><span class="num">3</span>Tutorial: loading the ASTERIX files</h2>
 <p>Before the dashboard can be opened, the program has to read the ASTERIX files and calculate the results. There are only five
-steps, and the whole process takes about two minutes.</p>
+steps, one of them optional, and the whole process takes about two minutes.</p>
 
 <div class="dos">
   <div>
-    <h3 class="paso">Step 1 · Prepare the folder</h3>
-    <p>Put the six <code>.ast</code> files (from <code>P3_00h_04h.ast</code> to <code>P3_20h_00h.ast</code>) together in one
-    folder. Do not change their names, because the program reads them in that order.</p>
-    <p><b>A shortcut.</b> If the folder is called <code>Asterix files - Radar data</code>, like the one in ATENEA, and it is
-    next to <code>LEBLDeparturesAnalysis.exe</code>, the program finds it by itself and Step&nbsp;3 is not needed.</p>
+    <h3 class="paso">Step 1 · Unzip the delivery</h3>
+    <p>Extract the whole <code>.zip</code> file to a folder of the computer. Do not open the program from inside the
+    <code>.zip</code>, because it would not find the ASTERIX files.</p>
+    <p>The six <code>.ast</code> files are in <code>Asterix files - Radar data</code>, next to the program. Do not move
+    that folder or change the names of the files, because the program looks for them there and reads them in that order.</p>
     <h3 class="paso">Step 2 · Open the program</h3>
     <p>Double-click <code>LEBLDeparturesAnalysis.exe</code> and wait a few seconds. Two windows open: a black one, which must
-    stay open but is not used, and the one in the picture. The folder is chosen in the blue box at the top.</p>
+    stay open but is not used, and the one in the picture. The blue box at the top shows that the folder with the ASTERIX files is
+    already selected: <b>6 .ast files found</b>.</p>
   </div>
-  <figure><img src="capturas/tutorial_1.png" alt=""><figcaption>Step 2. This is how the window looks when it opens. There
-  is no folder selected yet.</figcaption></figure>
+  <figure><img src="capturas/tutorial_1.png" alt=""><figcaption>Step 2. This is how the window looks when it opens. The
+  program has already found the six files.</figcaption></figure>
 </div>
 
 <div class="dos">
-  <figure><img src="capturas/tutorial_2.png" alt=""><figcaption>Step 3. The folder is selected and the program has found
-  the six files.</figcaption></figure>
+  <figure><img src="capturas/tutorial_2.png" alt=""><figcaption>Step 3. Another folder selected, also with the
+  six files.</figcaption></figure>
   <div>
-    <h3 class="paso">Step 3 · Choose the folder</h3>
-    <p>Press <b>Choose folder…</b>, look for the folder of Step&nbsp;1 and press <b>Select Folder</b>. The
+    <h3 class="paso">Step 3 · Choose another folder (optional)</h3>
+    <p>This step is only needed to use ASTERIX files that are in a different place. Press <b>Choose folder…</b>, look for
+    that folder and press <b>Select Folder</b>. The
     <code>.ast</code> files do not appear in that window, because it only shows folders. This is normal: just select the folder.</p>
     <p>If everything is fine, <b>6 .ast files found</b> appears in green. If there is a message in orange instead, that folder
     does not have the files. Press <b>Choose folder…</b> again and look for the right one.</p>
@@ -182,7 +185,8 @@ steps, and the whole process takes about two minutes.</p>
   </div>
 </div>
 <div class="caja aviso">
-  <p><b>Without the .ast files.</b> Do not choose any folder and press <b>Run analysis</b>. The data of those six files
+  <p><b>Without the .ast files.</b> If the window says <b>No folder selected</b>, for example because the program was copied alone to
+  another place, press <b>Run analysis</b> anyway. The data of those six files
   are already decoded inside the program, so the results are exactly the same.</p>
 </div>
 <p>The program also saves all the results in a folder called <code>results</code>, next to the executable. Section&nbsp;17
@@ -474,7 +478,7 @@ Excel. The times are in UTC.</p>
 <code>code</code> folder and use these commands:</p>
 <table>
   <tr><td style="width:78mm"><code>pip install -r requirements.txt</code></td><td>Installs the libraries. It is only needed once.</td></tr>
-  <tr><td><code>python main.py "C:\…\Asterix files"</code></td><td>Reads the ASTERIX files and calculates everything. Write the path of the folder with the files. Without a path, it uses the data that are already decoded.</td></tr>
+  <tr><td><code>python main.py "..\Asterix files - Radar data"</code></td><td>Reads the ASTERIX files and calculates everything. Write the path of the folder with the files. Without a path, it uses the data that are already decoded.</td></tr>
   <tr><td><code>python -m dashboard.app</code></td><td>Opens the dashboard.</td></tr>
   <tr><td><code>python lanzador.py</code></td><td>Opens the same window as the executable.</td></tr>
 </table>
@@ -483,7 +487,7 @@ Excel. The times are in UTC.</p>
 <table>
   <tr><th style="width:62mm">What happens</th><th>What to do</th></tr>
   <tr><td>Windows says that it does not know the app.</td><td>Press <i>More info</i> and then <i>Run anyway</i>. It happens because the program does not have a signature.</td></tr>
-  <tr><td>The window shows "No .ast files in this folder".</td><td>It is probably the folder above. Open it and choose the one that has the six files inside.</td></tr>
+  <tr><td>The window shows "No .ast files in this folder".</td><td>It is probably the folder above. Choose <code>Asterix files - Radar data</code>, which has the six files inside.</td></tr>
   <tr><td>The browser does not open.</td><td>Write <code>http://127.0.0.1:8050</code> in the browser, without closing the program.</td></tr>
   <tr><td>The maps have a plain background.</td><td>There is no internet connection. The results are still correct.</td></tr>
   <tr><td>A page says "No departures match the filters".</td><td>Press <b>Reset filters</b>, on the left.</td></tr>

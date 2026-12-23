@@ -104,18 +104,20 @@ the radar CSV files already in `datos/radar/`.
 
 `LEBLDeparturesAnalysis.exe` is in the delivery folder, next to `code`. It works on its own on any Windows
 computer, without Python: the Excel files, the dashboard style sheet and the radar CSV files decoded from the
-six `.ast` files of the test day are inside it. The `.ast` files are not inside it.
+six `.ast` files of the test day are inside it. The `.ast` files themselves are in the folder
+`Asterix files - Radar data`, next to the `.exe`.
 
 How to use it:
 
 1. Double-click `LEBLDeparturesAnalysis.exe`. A window opens with the dark theme of the dashboard (the
    console window stays behind it, with the detailed summary and any error).
 2. **Step 1 · Choose the folder with the ASTERIX data** (the highlighted box at the top of the window). The
-   folder must contain the six `.ast` files of the test day; they are not included in the delivery. Press
+   folder must contain the six `.ast` files of the test day. The delivery has them in `Asterix files - Radar data`, next to
+   the `.exe`, and that folder is already selected when the window opens. To use another one, press
    **Choose folder…** and select it: the window shows its path and, in green, how many `.ast` files it has
    (for example "6 .ast files found"). If the folder has no `.ast` files, an amber note says so and asks to
-   choose the folder that contains the ASTERIX files. If the folder `Asterix files - Radar data` is next to
-   the `.exe`, it is selected at the start; if not, the window says **No folder selected**. Without `.ast`
+   choose the folder that contains the ASTERIX files. If the folder `Asterix files - Radar data` is not next
+   to the `.exe`, the window says **No folder selected**. Without `.ast`
    files the analysis can still be run: the text below **Run analysis** says so before starting ("No .ast
    files selected: the radar data already decoded from the six .ast files will be used"), and the radar CSV
    files inside the program (decoded with this same software from the six `.ast` files) are used.
@@ -149,7 +151,7 @@ open, close it first: Windows does not let it be overwritten.
 
 ## User manual
 
-`User_Manual.pdf` (24 pages, in English, next to the `.exe`) is the guide for someone who has never seen the
+`User_Manual.pdf` (26 pages, in English, next to the `.exe`) is the guide for someone who has never seen the
 application: what it does, requirements, how to open and close the executable, the dashboard at a glance,
 the filters, every tab with numbered marks on its screenshot, the tables, the result files and
 troubleshooting.
@@ -163,7 +165,7 @@ marks.
 
 ## Report
 
-`report/Report.pdf` (8 pages, in English) is the project report, in the IEEE two-column paper format:
+`report/Report_P3_PGTA_G02.pdf` (9 pages, in English) is the project report, in the IEEE two-column paper format:
 abstract, input data, decoding and filtering, preparation of the data, the four analyses (separations, start
 of the turn, NADP and threshold) with their equations and a real example each, results of the full day and of
 04:00-08:00, software, validation and sensitivity, project management, conclusions, references and an
@@ -173,13 +175,15 @@ Its source is `fuentes_documentos/memoria/memoria.html`. Its figures (`fuentes_d
 are made by `fuentes_documentos/memoria/figuras.py` from the result CSV files of `code/resultados/`; the flow
 diagram (`figuras/flujo.png`) comes from `fuentes_documentos/memoria/flujo.dot` with Graphviz, and
 `figuras/dashboard.png` is a montage of three screenshots of the dashboard. To make the PDF files again,
-double-click `fuentes_documentos/crear_memoria.bat` (Microsoft Edge, headless): it writes `report/Report.pdf`,
+double-click `fuentes_documentos/crear_memoria.bat` (Microsoft Edge, headless): it writes `report/Report_P3_PGTA_G02.pdf`,
 prints the software flow diagram (`fuentes_documentos/flujo/software_flow.html`) to
 `report/Software_flow_P3.pdf` and the planning of the project (`fuentes_documentos/planning/planning.html`)
 to `report/Planning.pdf`.
 
 The delivery folder (`PGTA_Group_02_P3`) has `LEBLDeparturesAnalysis.exe`, `User_Manual.pdf`,
-`GitHub_Link.txt`, `code/` and `report/`. `report/` holds `Report.pdf`, `Software_flow_P3.pdf`, `Planning.pdf`,
+`Report_P3_PGTA_G02.pdf`, `GitHub_Link.txt`, `Asterix files - Radar data/`, `code/` and `report/`.
+`Asterix files - Radar data/` has the six `.ast` files of the test day (only in the delivery, not in GitHub).
+`report/` holds `Report_P3_PGTA_G02.pdf` (the same file as the one outside), `Software_flow_P3.pdf`, `Planning.pdf`,
 the filled form of the project (`Formulario_P3_G02.ods`, in Spanish, with `THR_polygon_24L_06R.png`, the image
 of the THR polygon, and `turn_24L_google_earth.png`), `decoding_summary.csv` and the result files (CSV and KML)
 of `full_day/` and `04-08/`, the two periods the assignment asks for. The other 4-hour slots are in

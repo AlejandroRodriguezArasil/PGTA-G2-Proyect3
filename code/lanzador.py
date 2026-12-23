@@ -4,8 +4,8 @@ lanzador.py
 Programa del ejecutable LEBLDeparturesAnalysis.exe (crear_exe.bat lo genera a partir de este fichero).
 Abre una ventana sencilla (tkinter, biblioteca estándar de Python) con el mismo tema oscuro del dashboard:
     1. Primer paso, en un recuadro resaltado con el color de acento: la carpeta de los ficheros ASTERIX (.ast),
-       que no van en la entrega. Si al lado del .exe está la carpeta "Asterix files -
-       Radar data", se usa esa; si no, no hay ninguna carpeta elegida ("No folder selected"). Con el botón
+       que en la entrega están en "Asterix files - Radar data", al lado del .exe. Si esa carpeta
+       está, se usa esa; si no, no hay ninguna carpeta elegida ("No folder selected"). Con el botón
        "Choose folder…" se elige la carpeta: la ventana enseña su ruta y cuántos .ast tiene (en verde) o, si no
        tiene ninguno, un aviso en ámbar. Así la ventana nunca enseña una ruta que no existe. Sin .ast el
        análisis se puede hacer igual con los datos de radar que lleva el programa (decodificados con este
@@ -145,9 +145,9 @@ class Ventana:
         recuadro.pack(fill="x", pady=separacion)
         self.etiqueta("Step 1 · Choose the folder with the ASTERIX data", estilo.PRINCIPAL,
                       estilo.TAMANO_PASO_VENTANA, True, recuadro).pack(fill="x")
-        self.etiqueta("The folder must contain the six .ast files of the test day. They are not included in "
-                      "the delivery.", estilo.TEXTO_SECUNDARIO, estilo.TAMANO_TEXTO_VENTANA,
-                      False, recuadro).pack(fill="x", pady=separacion)
+        self.etiqueta("The folder must contain the six .ast files of the test day. The delivery has them in \""
+                      + NOMBRE_CARPETA_AST + "\", next to this program.", estilo.TEXTO_SECUNDARIO,
+                      estilo.TAMANO_TEXTO_VENTANA, False, recuadro).pack(fill="x", pady=separacion)
         self.boton_carpeta = self.boton("Choose folder…", self.elegir_carpeta, True, recuadro)
         self.boton_carpeta.pack(anchor="w", pady=separacion)
         self.texto_carpeta = self.etiqueta("", estilo.TEXTO_SECUNDARIO, estilo.TAMANO_TEXTO_VENTANA, False,
