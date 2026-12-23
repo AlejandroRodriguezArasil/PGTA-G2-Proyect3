@@ -117,7 +117,7 @@ def contenido(resumen_decodificacion):
         seccion("1. Data", [
             lista([
                 "Radar: ASTERIX CAT048 messages of the Barcelona radar for the whole test day, in six files "
-                "of 4 hours (P3_00h_04h.ast to P3_20h_00h.ast), decoded by this program with the modules of our "
+                "of 4 hours (P3_00h_04h.ast to P3_20h_00h.ast), decoded by this program with the modules of the "
                 "Project 2 decoder, file by file (little memory) but in time order as one continuous stream, so "
                 "that the QNH of each aircraft is kept from one file to the next. Filters required by the "
                 "assignment: geographic window (40.9° N to 41.7° N, 1.5° E to 2.6° E), CAT048 only, no aircraft "

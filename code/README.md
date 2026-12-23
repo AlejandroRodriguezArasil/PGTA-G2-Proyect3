@@ -9,7 +9,7 @@ flight plans of the test day:
 - noise abatement departure procedure (NADP) of the 24L departures;
 - altitude and IAS when flying over the threshold of each runway.
 
-**Status:** everything is done: decoding of the ASTERIX files (with the modules of our Project 2 decoder),
+**Status:** everything is done: decoding of the ASTERIX files (with the modules of the Project 2 decoder),
 data loading, flight plans, association of the radar detections with each departure, stereographic
 projection, estimated altitude when the QNH correction is missing, interpolation to 1 s and all the
 analyses (threshold, NADP, start of turn and separations between consecutive departures). The dashboard is
@@ -22,7 +22,7 @@ main.py                  entry point: decodes the .ast files (if given), loads t
 lanzador.py              program of the executable: window to choose the .ast folder, decoding, computation of
                          every period and button to open the dashboard
 crear_exe.bat            builds the executable LEBLDeparturesAnalysis.exe with PyInstaller
-decodificador/           modules of our Project 2 ASTERIX decoder, with the same logic (only the imports change):
+decodificador/           modules of the Project 2 ASTERIX decoder, with the same logic (only the imports change):
                          lector, cat048, cat021, bds, geo (GeoUtils), qnh, filtros, decodificar, exportar_csv
 funciones/
   asterix.py             decoding of the six .ast files as one continuous stream, filters, repeated messages,
@@ -191,7 +191,7 @@ of `full_day/` and `04-08/`, the two periods the assignment asks for. The other 
 
 The radar data of the whole test day come in six files of the course, one per 4 hours:
 `P3_00h_04h.ast`, `P3_04h_08h.ast`, `P3_08h_12h.ast`, `P3_12h_16h.ast`, `P3_16h_20h.ast` and
-`P3_20h_00h.ast`. They are decoded **by this program** (`funciones/asterix.py`) with the modules of **our
+`P3_20h_00h.ast`. They are decoded **by this program** (`funciones/asterix.py`) with the modules of **the
 ASTERIX decoder from Project 2**, copied in `decodificador/` with the same logic, in time order and as
 **one continuous stream**: the six files are read one after the other with a single QNH state. The QNH
 correction of the decoder keeps the last non-standard BP of each aircraft; decoding each file on its own

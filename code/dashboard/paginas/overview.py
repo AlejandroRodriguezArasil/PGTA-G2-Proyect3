@@ -292,7 +292,7 @@ def contenido(filtrados, hay_conexion, hora_inicio, hora_fin):
     )
     return html.Div([
         comun.intro("Main figures of the period with the current filters. Underlined terms show their "
-                    "definition when you hover over them."),
+                    "definition with the mouse over them."),
         kpis(filtrados),
         html.Div([briefing(filtrados), mapa], className="rejilla-briefing"),
         linea,

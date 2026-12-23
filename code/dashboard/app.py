@@ -48,7 +48,7 @@ from dashboard.paginas import turn
 TITULO = "LEBL departures analysis"
 SUBTITULO = "RNAV1 SIDs, RWY 24L and RWY 06R"
 ANTETITULO = "Barcelona-El Prat"
-TEXTO_FUENTE = ("Source: Barcelona radar (ASTERIX CAT048) decoded by this program with our Project 2 decoder, "
+TEXTO_FUENTE = ("Source: Barcelona radar (ASTERIX CAT048) decoded by this program with the Project 2 decoder, "
                 "and the LEBL departure flight plans of the test day.")
 
 HOST = "127.0.0.1"
