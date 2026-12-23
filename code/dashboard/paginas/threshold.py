@@ -81,11 +81,6 @@ def pasan(umbral):
     return umbral[datos.es_verdad(umbral["PASSES_THR"])]
 
 
-def fuera_del_filtro(fuera, total):
-    """Texto de los que no pasan por el filtro: número y porcentaje ("1 (0.2 %)")."""
-    return str(fuera) + " (" + comun.porcentaje(fuera, total) + ")"
-
-
 def tabla_estadistica(umbral):
     """
     Tabla estadística de la altitud en el umbral de las dos pistas, como la del enunciado, con el efecto
@@ -97,13 +92,13 @@ def tabla_estadistica(umbral):
         de_la_pista = umbral[umbral["RUNWAY"] == pista]
         dentro = pasan(de_la_pista)
         altitudes = dentro["THR_ALT_FT"].dropna()
-        filas.append([pista.replace("LEBL-", "RWY "), str(len(de_la_pista)),
-                      str(len(dentro)) + " of " + str(len(de_la_pista)),
+        filas.append([pista.replace("LEBL-", "RWY "), comun.cuenta_y_porcentaje(len(de_la_pista), len(umbral)),
+                      comun.cuenta_de_total(len(dentro), len(de_la_pista)),
                       comun.numero(comun.mediana(altitudes), 0),
                       comun.numero(comun.percentil(altitudes, comun.PERCENTIL_95), 0),
                       comun.numero(comun.percentil(altitudes, comun.PERCENTIL_99), 0),
                       comun.numero(comun.media(altitudes), 0),
-                      fuera_del_filtro(len(de_la_pista) - len(dentro), len(de_la_pista)),
+                      comun.cuenta_y_porcentaje(len(de_la_pista) - len(dentro), len(de_la_pista)),
                       comun.numero(comun.media(dentro["THR_SAMPLES_INSIDE"]), DECIMALES_MUESTRAS)])
     return html.Div([
         comun.tabla_html(CABECERAS_ESTADISTICA, filas),
@@ -117,7 +112,8 @@ def tabla_estadistica(umbral):
 def tabla_agrupada(umbral, agrupacion):
     """
     Altitud e IAS en el umbral por grupo (SID, compañía o tipo), de los despegues que entran en el polígono:
-    mediana, P95 y media. El grupo lleva delante la pista (las SID son de una pista y el umbral también).
+    número y % sobre todos ellos, mediana, P95 y media. El grupo lleva delante la pista (las SID son de una
+    pista y el umbral también).
     """
     dentro = pasan(umbral)
     columna = AGRUPACION_INICIAL
@@ -136,7 +132,7 @@ def tabla_agrupada(umbral, agrupacion):
         del_grupo = dentro[grupos == nombre]
         altitudes = del_grupo["THR_ALT_FT"].dropna()
         velocidades = del_grupo["THR_IAS_KT"].dropna()
-        filas.append([nombre, str(len(del_grupo)),
+        filas.append([nombre, comun.cuenta_y_porcentaje(len(del_grupo), len(dentro)),
                       comun.numero(comun.mediana(altitudes), 0),
                       comun.numero(comun.percentil(altitudes, comun.PERCENTIL_95), 0),
                       comun.numero(comun.media(altitudes), 0),
@@ -158,15 +154,16 @@ def selector_agrupacion():
                                     className="selector-periodo")], className="selector-pagina")
 
 
-def kpis(de_la_pista):
-    """Tarjetas KPI de una pista."""
+def kpis(de_la_pista, total):
+    """Tarjetas KPI de una pista. 'total' son los despegues de las dos pistas (para el % de la pista)."""
     dentro = pasan(de_la_pista)
     altitudes = dentro["THR_ALT_FT"].dropna()
     velocidades = dentro["THR_IAS_KT"].dropna()
     p95 = comun.numero(comun.percentil(altitudes, comun.PERCENTIL_95), 0)
     p99 = comun.numero(comun.percentil(altitudes, comun.PERCENTIL_99), 0)
     return comun.fila_kpis([
-        comun.kpi(str(len(de_la_pista)), "Departures", "with radar detections"),
+        comun.kpi(str(len(de_la_pista)), "Departures",
+                  comun.porcentaje(len(de_la_pista), total) + " of the " + str(total) + " of both runways"),
         comun.kpi(str(len(dentro)), ["Inside the ", comun.termino("THR"), " polygon"],
                   comun.texto_de(len(dentro), len(de_la_pista), "departures")),
         comun.kpi(comun.numero(comun.mediana(altitudes), 0, "ft"), "Median altitude",
@@ -187,7 +184,7 @@ def seccion_pista(filtrados, pista, hay_conexion):
     dentro = pasan(de_la_pista)
     nombre = pista.replace("LEBL-", "RWY ")
     return html.Div([
-        kpis(de_la_pista),
+        kpis(de_la_pista, len(filtrados["umbral"])),
         comun.rejilla([
             comun.tarjeta_grafica(
                 "Altitude over the threshold, " + nombre,
@@ -319,7 +316,8 @@ def contenido(filtrados, hay_conexion):
         tarjeta_prueba_ancho(filtrados["umbral"]),
         comun.tarjeta(
             "Altitude and IAS over the threshold by group",
-            "Departures inside the polygon. The 10 groups with most departures, the rest in Others.",
+            "Departures inside the polygon, with their % of all of them. The 10 groups with most departures, the "
+            "rest in Others.",
             html.Div([selector_agrupacion(),
                       html.Div(tabla_agrupada(filtrados["umbral"], AGRUPACION_INICIAL), id=ID_AGRUPADAS)]),
             ancho_completo=True),

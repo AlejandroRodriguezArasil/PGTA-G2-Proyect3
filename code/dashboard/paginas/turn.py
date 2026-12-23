@@ -53,7 +53,7 @@ CABECERAS_SENSIBILIDAD = ["Varied threshold", "RA threshold (°)", "HDG threshol
 TEXTO_SENSIBILIDAD = ("The turn is confirmed at the first BDS 5.0 sample with |RA| ≥ 3° and a TTA change ≥ 3° to "
                       "the same side, and refined with the first heading change of 2°. Both values come from the "
                       "noise in the straight part of the departures (P95 of RA 2.1°, P95 of the heading change "
-                      "1.9°). TTA stays at 3° in every row.")
+                      "1.9°). TTA stays at 3° in every row. Percentages over the turns with altitude of each row.")
 
 
 def kpis(viraje):
@@ -69,9 +69,11 @@ def kpis(viraje):
     altitudes = viraje["TURN_ALT_FT"].dropna()
     radiales = viraje["TURN_RADIAL_DEG"].dropna()
     return comun.fila_kpis([
-        comun.kpi(str(giros), "Turns detected", "of " + str(total) + " RWY 24L departures"),
+        comun.kpi(str(giros), "Turns detected",
+                  comun.porcentaje(giros, total) + " of " + str(total) + " RWY 24L departures"),
         comun.kpi(comun.porcentaje(dentro, con_altitud), ["Turns in the 402–500 ft ", comun.termino("window")],
-                  str(dentro) + " in window · " + str(antes) + " early · " + str(despues) + " late"),
+                  str(dentro) + " in window · " + comun.cuenta_y_porcentaje(antes, con_altitud) + " early · "
+                  + comun.cuenta_y_porcentaje(despues, con_altitud) + " late"),
         comun.kpi(comun.porcentaje(por_debajo, giros), "Turns starting below 500 ft",
                   comun.texto_de(por_debajo, giros, "turns")),
         comun.kpi(comun.numero(comun.mediana(altitudes), 0, "ft"), "Median altitude at the start of the turn",
@@ -115,9 +117,11 @@ def tabla_sensibilidad(sensibilidad):
     filas = []
     for indice in sensibilidad.index:
         fila = sensibilidad.loc[indice]
+        con_altitud = fila["TURNS_WITH_ALTITUDE"]
         filas.append([str(fila["VARIED_THRESHOLD"]), str(fila["RA_THRESHOLD_DEG"]), str(fila["HDG_THRESHOLD_DEG"]),
-                      str(fila["TURNS_WITH_ALTITUDE"]), comun.numero(fila["MEDIAN_TURN_ALT_FT"], 1),
-                      str(fila["TURNS_BELOW_500FT"]), str(fila["TURNS_IN_WINDOW"])])
+                      str(con_altitud), comun.numero(fila["MEDIAN_TURN_ALT_FT"], 1),
+                      comun.cuenta_y_porcentaje(fila["TURNS_BELOW_500FT"], con_altitud),
+                      comun.cuenta_y_porcentaje(fila["TURNS_IN_WINDOW"], con_altitud)])
     return html.Div([html.P(TEXTO_SENSIBILIDAD, className="nota-tabla"),
                      comun.tabla_html(CABECERAS_SENSIBILIDAD, filas)])
 

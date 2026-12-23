@@ -41,11 +41,14 @@ def texto_altitud(tabla, pista):
 
 
 def cuentas_incumplimientos(separaciones):
-    """Diccionario con el número de parejas que incumplen cada cosa (y las que se han medido en TWR)."""
+    """Diccionario con las parejas que incumplen cada cosa, las medidas en TWR y las que tienen pérdida operativa."""
     estela_twr = datos.es_verdad(separaciones["INC_WAKE_TWR"])
     estela_tma = datos.es_verdad(separaciones["INC_WAKE_TMA"])
     radar_twr = datos.es_verdad(separaciones["INC_RADAR_TWR"])
     radar_tma = datos.es_verdad(separaciones["INC_RADAR_TMA"])
+    # Pérdida operativa: incumplimiento con menos de 1000 ft de diferencia de altitud (radar o estela)
+    perdida_twr = datos.es_verdad(separaciones["LOSS_RADAR_TWR"]) | datos.es_verdad(separaciones["LOSS_WAKE_TWR"])
+    perdida_tma = datos.es_verdad(separaciones["LOSS_RADAR_TMA"]) | datos.es_verdad(separaciones["LOSS_WAKE_TMA"])
     return {
         "parejas": len(separaciones),
         "medidas_twr": int(separaciones["TWR_DIST_NM"].notna().sum()),
@@ -55,6 +58,8 @@ def cuentas_incumplimientos(separaciones):
         "radar": int((radar_twr | radar_tma).sum()),
         "estela": int((estela_twr | estela_tma).sum()),
         "estela_aplica": int((separaciones["INC_WAKE_TWR"].astype(str) != datos.NO_APLICA).sum()),
+        "perdidas_twr": int(perdida_twr.sum()),
+        "perdidas_tma": int(perdida_tma.sum()),
     }
 
 
@@ -110,9 +115,12 @@ def kpis(filtrados):
             estado_cercana = comun.ESTADO_MAL
 
     grandes = html.Div([
-        comun.kpi_grande(str(total_despegues), "Departures", "RWY 24L " + str(en_24l) + " · RWY 06R " + str(en_06r)),
+        comun.kpi_grande(str(total_despegues), "Departures",
+                         "RWY 24L " + comun.cuenta_y_porcentaje(en_24l, total_despegues) + " · RWY 06R "
+                         + comun.cuenta_y_porcentaje(en_06r, total_despegues)),
         comun.kpi_grande(str(parejas), [comun.termino("Pairs", "pair"), " analysed"],
-                         [str(cuentas["medidas_twr"]) + " measured in the ", comun.termino("TWR zone", "TWR")]),
+                         [comun.cuenta_y_porcentaje(cuentas["medidas_twr"], parejas) + " measured in the ",
+                          comun.termino("TWR zone", "TWR")]),
         comun.kpi_grande(str(cuentas["loa"]), [comun.termino("LoA"), " infringements"],
                          comun.porcentaje(cuentas["loa"], parejas) + " of " + str(parejas) + " pairs",
                          comun.estado_incumplimientos(cuentas["loa"]), con_rotulo=False),
@@ -126,14 +134,24 @@ def kpis(filtrados):
                   + str(parejas) + " pairs",
                   comun.estado_incumplimientos(cuentas["radar_twr"] + cuentas["radar_tma"]), con_rotulo=False),
         comun.kpi(str(cuentas["estela"]), [comun.termino("Wake", "wake"), " infringements"],
-                  comun.porcentaje(cuentas["estela"], parejas) + " · applies to " + str(cuentas["estela_aplica"])
-                  + " pairs", comun.estado_incumplimientos(cuentas["estela"]), con_rotulo=False),
+                  comun.porcentaje(cuentas["estela"], parejas) + " of " + str(parejas) + " pairs · "
+                  + comun.porcentaje(cuentas["estela"], cuentas["estela_aplica"]) + " of the "
+                  + str(cuentas["estela_aplica"]) + " with a wake minimum",
+                  comun.estado_incumplimientos(cuentas["estela"]), con_rotulo=False),
+        comun.kpi(str(cuentas["perdidas_twr"]) + " / " + str(cuentas["perdidas_tma"]),
+                  [comun.termino("Operational losses", "loss"), ", ", comun.termino("TWR"), " / ",
+                   comun.termino("TMA")],
+                  comun.dos_porcentajes(cuentas["perdidas_twr"], cuentas["perdidas_tma"], parejas) + " of "
+                  + str(parejas) + " pairs",
+                  comun.estado_incumplimientos(cuentas["perdidas_twr"] + cuentas["perdidas_tma"]),
+                  con_rotulo=False),
         comun.kpi(str(nadp_1) + " / " + str(nadp_2), [comun.termino("NADP"), " 1 / 2, RWY 24L"],
                   comun.dos_porcentajes(nadp_1, nadp_2, clasificados) + " of " + str(clasificados) + " classified"),
         comun.kpi(str(dentro), ["Turns in the 402–500 ft ", comun.termino("window")],
                   comun.porcentaje(dentro, con_altitud) + " of " + str(con_altitud) + " RWY 24L turns"),
         comun.kpi(str(cruces), [comun.termino("R-234 (DVOR BCN)", "R-234"), " crossings"],
-                  "of " + str(len(viraje)) + " RWY 24L departures", comun.estado_incumplimientos(cruces)),
+                  comun.porcentaje(cruces, len(viraje)) + " of " + str(len(viraje)) + " RWY 24L departures",
+                  comun.estado_incumplimientos(cruces)),
         comun.kpi(texto_altitud(umbral, "LEBL-24L") + " / " + texto_altitud(umbral, "LEBL-06R") + " ft",
                   ["Median altitude at the ", comun.termino("DER")], "RWY 24L / RWY 06R"),
     ])
@@ -157,7 +175,7 @@ def frase(partes):
 
 
 def frase_hora_punta(despegues):
-    """Hora con más despegues y tramo de 10 minutos con más despegues."""
+    """Hora y tramo de 10 minutos con más despegues, con su % sobre todos los despegues."""
     if len(despegues) == 0:
         return None
     horas = (despegues["ATOT_S"] // datos.SEGUNDOS_POR_HORA).astype(int)
@@ -170,9 +188,12 @@ def frase_hora_punta(despegues):
     texto_tramo = (graficos.segundos_a_hora(inicio_tramo)[:5] + "–"
                    + graficos.segundos_a_hora(inicio_tramo + SEGUNDOS_TRAMO_PUNTA)[:5])
     texto_hora = format(hora_punta, "02d") + ":00–" + format(hora_punta + 1, "02d") + ":00"
-    return frase(["Peak hour ", ("cifra", texto_hora), " UTC with ", ("cifra", str(int(cuentas_hora.max()))),
-                  " departures. Busiest 10 minutes: " + texto_tramo + " UTC, ",
-                  ("cifra", str(int(cuentas_tramo.max()))), " departures."])
+    en_la_hora = int(cuentas_hora.max())
+    en_el_tramo = int(cuentas_tramo.max())
+    return frase(["Peak hour ", ("cifra", texto_hora), " UTC with ", ("cifra", str(en_la_hora)),
+                  " departures (" + comun.porcentaje(en_la_hora, len(despegues)) + " of the total). "
+                  "Busiest 10 minutes: " + texto_tramo + " UTC, ", ("cifra", str(en_el_tramo)),
+                  " departures (" + comun.porcentaje(en_el_tramo, len(despegues)) + ")."])
 
 
 def frase_incumplimientos(separaciones):
@@ -191,11 +212,13 @@ def frase_incumplimientos(separaciones):
     segundo = tipos[ordenados[1][1]]
     tercero = tipos[ordenados[2][1]]
     if primero[1] == 0:
-        return frase(["No pair infringes any minimum (", ("cifra", "0"), " of " + str(parejas) + " pairs)."])
+        return frase(["No pair infringes any minimum (", ("cifra", "0"), " of " + str(parejas) + " pairs, "
+                      + comun.porcentaje(0, parejas) + ")."])
     return frase([primero[0] + " is the most infringed minimum: ", ("cifra", str(primero[1])), " of ",
                   str(parejas), " pairs (", ("cifra", comun.porcentaje(primero[1], parejas)), "). ",
-                  segundo[0] + ": " + str(segundo[1]) + " pairs. " + tercero[0] + ": " + str(tercero[1])
-                  + " pairs."])
+                  segundo[0] + ": " + str(segundo[1]) + " pairs (" + comun.porcentaje(segundo[1], parejas) + "). "
+                  + tercero[0] + ": " + str(tercero[1]) + " pairs (" + comun.porcentaje(tercero[1], parejas)
+                  + ")."])
 
 
 def frase_mas_cercana(separaciones):

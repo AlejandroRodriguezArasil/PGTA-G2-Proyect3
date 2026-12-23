@@ -17,6 +17,7 @@ from plotly.subplots import make_subplots
 
 from dashboard import datos
 from dashboard import estilo
+from dashboard.paginas import comun
 from funciones import planes
 from funciones import umbral
 
@@ -398,7 +399,7 @@ def mapa_pareja(trayectorias, pareja, hay_conexion):
 # Overview
 
 def despegues_por_hora(despegues, hora_inicio, hora_fin):
-    """Barras apiladas: despegues por hora de ATOT, por pista."""
+    """Barras apiladas: despegues por hora de ATOT, por pista (el % del tooltip es sobre todos los despegues)."""
     if len(despegues) == 0:
         return figura_vacia(estilo.ALTO_GRAFICA)
     horas = list(range(hora_inicio, hora_fin))
@@ -413,10 +414,14 @@ def despegues_por_hora(despegues, hora_inicio, hora_fin):
         for hora in horas:
             en_la_hora = (de_la_pista["ATOT_S"] // SEGUNDOS_POR_HORA) == hora
             cuentas.append(int(en_la_hora.sum()))
+        porcentajes = []
+        for cuenta in cuentas:
+            porcentajes.append(comun.porcentaje(cuenta, len(despegues)))
         figura.add_trace(go.Bar(
             x=etiquetas, y=cuentas, name=pista.replace("LEBL-", "RWY "),
-            marker_color=estilo.COLOR_PISTA[pista],
-            hovertemplate="%{x} · " + pista.replace("LEBL-", "RWY ") + ": %{y} departures<extra></extra>",
+            marker_color=estilo.COLOR_PISTA[pista], customdata=porcentajes,
+            hovertemplate="%{x} · " + pista.replace("LEBL-", "RWY ")
+                          + ": %{y} departures (%{customdata})<extra></extra>",
         ))
     figura.update_layout(height=estilo.ALTO_GRAFICA, barmode="stack",
                          xaxis_title="Hour of ATOT (UTC)", yaxis_title="Departures")
@@ -424,27 +429,29 @@ def despegues_por_hora(despegues, hora_inicio, hora_fin):
 
 
 def incumplimientos_por_tipo(separaciones):
-    """Barras: número de parejas que incumplen cada tipo de separación, con "x of N" encima."""
+    """Barras: número de parejas que incumplen cada tipo de separación, con "x of N" encima (y el % en el tooltip)."""
     if len(separaciones) == 0:
         return figura_vacia(estilo.ALTO_GRAFICA)
     total = len(separaciones)
     nombres = []
     cuentas = []
     textos = []
+    porcentajes = []
     colores = []
     for columna, nombre in TIPOS_INCUMPLIMIENTO:
         cuenta = int(datos.es_verdad(separaciones[columna]).sum())
         nombres.append(nombre)
         cuentas.append(cuenta)
         textos.append(str(cuenta) + " of " + str(total))
+        porcentajes.append(comun.porcentaje(cuenta, total))
         if cuenta > 0:
             colores.append(estilo.INCUMPLE)
         else:
             colores.append(estilo.CUMPLE)
     figura = go.Figure(go.Bar(
         x=nombres, y=cuentas, text=textos, textposition="outside", marker_color=colores,
-        textfont={"color": estilo.TEXTO}, cliponaxis=False,
-        hovertemplate="%{x}: %{text} pairs<extra></extra>",
+        textfont={"color": estilo.TEXTO}, cliponaxis=False, customdata=porcentajes,
+        hovertemplate="%{x}: %{text} pairs (%{customdata})<extra></extra>",
     ))
     maximo = max(cuentas)
     if maximo == 0:
@@ -533,14 +540,17 @@ def linea_tiempo(despegues, separaciones, hora_inicio, hora_fin):
                 cuentas[posicion] = cuentas[posicion] + 1
         for posicion in range(len(tramos)):
             total_por_tramo[posicion] = total_por_tramo[posicion] + cuentas[posicion]
-        textos = []
-        for tramo in tramos:
-            textos.append(segundos_a_hora(tramo)[:5] + "-" + segundos_a_hora(tramo + SEGUNDOS_TRAMO_LINEA_TIEMPO)[:5])
+        # Texto entero del tooltip de cada barra: tramo, pista, despegues y su % sobre todos los despegues
         nombre = pista.replace("LEBL-", "RWY ")
+        textos = []
+        for tramo, cuenta in zip(tramos, cuentas):
+            horas = segundos_a_hora(tramo)[:5] + "-" + segundos_a_hora(tramo + SEGUNDOS_TRAMO_LINEA_TIEMPO)[:5]
+            textos.append(horas + " · " + nombre + ": " + str(cuenta) + " departures ("
+                          + comun.porcentaje(cuenta, len(despegues)) + ")")
         figura.add_trace(go.Bar(
             x=segundos_a_fechas_lista(centros), y=cuentas, width=ancho_ms, name=nombre,
             marker={"color": estilo.COLOR_PISTA[pista], "line": {"width": 0}}, customdata=textos,
-            hovertemplate="%{customdata} · " + nombre + ": %{y} departures<extra></extra>",
+            hovertemplate="%{customdata}<extra></extra>",
         ))
 
     # Marcas de los incumplimientos: una traza por tipo, apiladas encima de la barra de su tramo
@@ -689,7 +699,8 @@ def barras_horizontales(categorias, nombre_a, nombre_b, color_a, color_b, rayado
     Barras horizontales apiladas, una por categoría, ordenadas de más a menos casos (la mayor arriba).
     'categorias' es un diccionario nombre -> [casos del grupo a, casos del grupo b]; 'textos' es un
     diccionario nombre -> texto que se escribe al final de cada barra (por ejemplo "6 of 34") y
-    'que_cuenta_texto' dice qué cuenta ese texto (sale en la ayuda al pasar el ratón).
+    'que_cuenta_texto' dice qué cuenta ese texto (sale en la ayuda al pasar el ratón). En esa ayuda, cada
+    cuenta lleva su % sobre el total de su barra.
     Con rayado_b, las barras del grupo b llevan además aspas, para no depender solo del color.
     'ultima' es una categoría que va siempre abajo del todo aunque tenga más casos (por ejemplo "Others").
     """
@@ -704,11 +715,15 @@ def barras_horizontales(categorias, nombre_a, nombre_b, color_a, color_b, rayado
     nombres = []
     cuentas_a = []
     cuentas_b = []
+    porcentajes_a = []
+    porcentajes_b = []
     lista_textos = []
     for total, nombre in totales:
         nombres.append(nombre)
         cuentas_a.append(categorias[nombre][0])
         cuentas_b.append(categorias[nombre][1])
+        porcentajes_a.append(comun.porcentaje(categorias[nombre][0], total))
+        porcentajes_b.append(comun.porcentaje(categorias[nombre][1], total))
         lista_textos.append(textos[nombre])
 
     marcador_b = {"color": color_b}
@@ -716,11 +731,12 @@ def barras_horizontales(categorias, nombre_a, nombre_b, color_a, color_b, rayado
         marcador_b = {"color": color_b, "pattern": {"shape": "x", "fgcolor": estilo.TARJETA, "bgcolor": color_b}}
     figura = go.Figure()
     figura.add_trace(go.Bar(y=nombres, x=cuentas_a, orientation="h", name=nombre_a, marker_color=color_a,
-                            hovertemplate="%{y}<br>" + nombre_a + ": %{x}<extra></extra>"))
+                            customdata=porcentajes_a,
+                            hovertemplate="%{y}<br>" + nombre_a + ": %{x} (%{customdata})<extra></extra>"))
     figura.add_trace(go.Bar(y=nombres, x=cuentas_b, orientation="h", name=nombre_b, marker=marcador_b,
                             text=lista_textos, textposition="outside", cliponaxis=False,
-                            textfont={"color": estilo.TEXTO},
-                            hovertemplate="%{y}<br>" + nombre_b + ": %{x}<br>" + que_cuenta_texto
+                            textfont={"color": estilo.TEXTO}, customdata=porcentajes_b,
+                            hovertemplate="%{y}<br>" + nombre_b + ": %{x} (%{customdata})<br>" + que_cuenta_texto
                                           + ": %{text}<extra></extra>"))
     figura.update_layout(height=alto_barras(len(nombres)), barmode="stack",
                          xaxis={"title": titulo_x, "rangemode": "tozero"},

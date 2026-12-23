@@ -382,7 +382,8 @@ def contenido(filtrados, marcador):
             html.P("How to play: pick the minimum that applies to the pair in the TWR zone, say whether any "
                    "minimum was infringed and press Check. One point per right answer.",
                    className="pagina-intro"),
-            html.P(str(len(parejas)) + " real pairs of this period, " + str(incumplen) + " with an infringement. "
+            html.P(str(len(parejas)) + " real pairs of this period, "
+                   + comun.cuenta_y_porcentaje(incumplen, len(parejas)) + " with an infringement. "
                    "Half of the rounds are infringing pairs.", className="tarjeta-subtitulo"),
         ]),
         html.Div(tablero(marcador), id=ID_TABLERO),

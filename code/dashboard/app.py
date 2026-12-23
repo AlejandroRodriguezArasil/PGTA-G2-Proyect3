@@ -348,8 +348,8 @@ def mostrar_pagina(pestana, periodo, pistas, horas, companias, tipos, estelas, s
     if datos_periodo is None:
         return comun.aviso("This period has no results.", "aviso-atencion"), "", "", None
 
-    cuenta = (str(len(filtrados["despegues"])) + " of " + str(len(datos_periodo["despegues"]))
-              + " departures match the filters")
+    cuenta = (comun.texto_de(len(filtrados["despegues"]), len(datos_periodo["despegues"]), "departures")
+              + " match the filters")
     texto_horas = "ATOT from " + texto_hora(horas[0]) + " to " + texto_hora(horas[1]) + " UTC"
 
     if pestana == PESTANA_OVERVIEW:

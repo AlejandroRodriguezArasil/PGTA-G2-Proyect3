@@ -269,8 +269,8 @@ def contenido(resumen_decodificacion):
                 "with its shoulders) and 150 m before and after the DER. A departure passes over the threshold "
                 "if any of its 1 s samples falls inside.",
                 "Size of the polygon (unique aircraft against repetitions of the same callsign): in the full day "
-                "488 of the 497 departures of RWY 24L cross the DER line less than 60 m from the axis and the "
-                "rest are scattered further out, up to about 140 m, so 60 m is where the distribution breaks; "
+                "488 of the 497 departures of RWY 24L (98.2 %) cross the DER line less than 60 m from the axis and "
+                "the rest are scattered further out, up to about 140 m, so 60 m is where the distribution breaks; "
                 "the ones outside do not fly over the threshold. The 300 m of length give about 4 samples per "
                 "aircraft; longer, it would add samples far from the DER.",
                 "Value taken: the 1 s sample inside the polygon closest to the DER line (time, altitude = last "

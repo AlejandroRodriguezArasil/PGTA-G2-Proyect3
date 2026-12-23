@@ -3,7 +3,7 @@ separations.py
 
 Página Separations: separaciones entre despegues consecutivos (radar, estela y LoA).
     - cuatro indicadores: parejas analizadas, incumplimientos LoA, distancia más corta y parejas con estela;
-    - tabla resumen: radar / estela / LoA en TWR y TMA (incumplimientos y pérdidas operativas, "x of N");
+    - tabla resumen: radar / estela / LoA en TWR y TMA (incumplimientos y pérdidas operativas, "x of N (p %)");
     - donuts de las parejas que cumplen o incumplen cada mínima;
     - histogramas de la distancia TWR y de la mínima en TMA, con la línea de 3 NM;
     - dispersión del tiempo entre despegues frente a la distancia TWR;
@@ -156,7 +156,9 @@ def kpis(separaciones):
         if texto not in combinaciones:
             combinaciones.append(texto)
     estela = int((datos.es_verdad(aplica["INC_WAKE_TWR"]) | datos.es_verdad(aplica["INC_WAKE_TMA"])).sum())
-    detalle_estela = str(estela) + " infringing"
+    # % de parejas a las que se aplica y, de esas, cuántas incumplen
+    detalle_estela = (comun.porcentaje(len(aplica), total) + " of " + str(total) + " pairs · "
+                      + comun.cuenta_y_porcentaje(estela, len(aplica)) + " of them infringing")
     if len(combinaciones) > 0:
         detalle_estela = detalle_estela + " · " + ", ".join(combinaciones)
 
@@ -167,7 +169,8 @@ def kpis(separaciones):
 
     return comun.fila_kpis([
         comun.kpi(str(total), [comun.termino("Pairs", "pair"), " analysed"],
-                  str(medidas) + " measured in the TWR zone · " + str(fuera) + " with the leader already out"),
+                  comun.cuenta_y_porcentaje(medidas, total) + " measured · "
+                  + comun.cuenta_y_porcentaje(fuera, total) + " with the leader already out"),
         comun.kpi(comun.porcentaje(loa, total), [comun.termino("LoA"), " infringements"],
                   comun.texto_de(loa, total, "pairs"), comun.estado_incumplimientos(loa), con_rotulo=False),
         comun.kpi(comun.numero(distancia, 2, "NM"), "Closest pair", detalle_distancia),
@@ -176,7 +179,7 @@ def kpis(separaciones):
 
 
 def tabla_resumen(separaciones):
-    """Tabla resumen: una fila por mínima (radar, estela, LoA) y una columna por zona y tipo, "x of N"."""
+    """Tabla resumen: una fila por mínima (radar, estela, LoA) y una columna por zona y tipo, "x of N (p %)"."""
     total = len(separaciones)
     filas = []
     for nombre, columnas in FILAS_RESUMEN:
@@ -189,9 +192,9 @@ def tabla_resumen(separaciones):
         filas.append(fila)
     distancia = int(datos.es_verdad(separaciones["INC_WAKE_TWR_DIST"]).sum())
     tiempo = int(datos.es_verdad(separaciones["INC_WAKE_TWR_TIME"]).sum())
-    nota = ("Wake in the TWR zone counts infringements by distance or by time (distance: " + str(distancia)
-            + ", time: " + str(tiempo) + "). An operational loss is an infringement with less than 1000 ft of "
-            "altitude difference.")
+    nota = ("Wake in the TWR zone counts infringements by distance, " + comun.cuenta_y_porcentaje(distancia, total)
+            + ", or by time, " + comun.cuenta_y_porcentaje(tiempo, total)
+            + ". An operational loss is an infringement with less than 1000 ft of altitude difference.")
     return html.Div([comun.tabla_html(CABECERAS_RESUMEN, filas), html.P(nota, className="nota-tabla")])
 
 
@@ -312,25 +315,26 @@ def columna_grupos(separaciones, agrupacion):
                         separaciones["FOLLOWER_RUNWAY"].str.replace("LEBL-", ""))
 
 
-def fila_estadisticas(nombre, parejas, columna, columnas_incumplimiento):
+def fila_estadisticas(nombre, parejas, total, columna, columnas_incumplimiento):
     """
-    Fila de una tabla de estadísticas: grupo, parejas, parejas con la distancia medida, media, varianza,
-    desviación, P95, mínimo y máximo de la distancia, y parejas que incumplen alguna mínima de la zona
-    (número y % sobre todas las parejas del grupo, como el resto de porcentajes de la página).
+    Fila de una tabla de estadísticas: grupo, parejas (con su % sobre las 'total' de la página), parejas con la
+    distancia medida, media, varianza, desviación, P95, mínimo y máximo de la distancia, y parejas que
+    incumplen alguna mínima de la zona. Las medidas y las que incumplen llevan el % sobre las parejas del grupo.
     """
     distancias = parejas[columna].dropna()
     incumplen = pd.Series(False, index=parejas.index)
     for columna_incumplimiento in columnas_incumplimiento:
         incumplen = incumplen | datos.es_verdad(parejas[columna_incumplimiento])
     cuenta = int(incumplen.sum())
-    return [nombre, str(len(parejas)), str(len(distancias)),
+    return [nombre, comun.cuenta_y_porcentaje(len(parejas), total),
+            comun.cuenta_y_porcentaje(len(distancias), len(parejas)),
             comun.numero(comun.media(distancias), DECIMALES_ESTADISTICAS),
             comun.numero(comun.varianza(distancias), DECIMALES_ESTADISTICAS),
             comun.numero(comun.desviacion(distancias), DECIMALES_ESTADISTICAS),
             comun.numero(comun.percentil(distancias, comun.PERCENTIL_95), DECIMALES_ESTADISTICAS),
             comun.numero(comun.minimo(distancias), DECIMALES_ESTADISTICAS),
             comun.numero(comun.maximo(distancias), DECIMALES_ESTADISTICAS),
-            comun.celda_cuenta(cuenta, len(parejas))]
+            html.Td(comun.cuenta_y_porcentaje(cuenta, len(parejas)), className=comun.clase_celda(cuenta))]
 
 
 def filas_estadisticas(separaciones, agrupacion, columna, columnas_incumplimiento):
@@ -339,11 +343,13 @@ def filas_estadisticas(separaciones, agrupacion, columna, columnas_incumplimient
     grupo (los MAXIMO_GRUPOS con más parejas y el resto junto en "Others"). La distancia solo existe en las
     parejas medidas (las LEADER_OUT_TWR no tienen), pero los incumplimientos cuentan sobre todas.
     """
-    filas = [fila_estadisticas("All pairs", separaciones, columna, columnas_incumplimiento)]
+    total = len(separaciones)
+    filas = [fila_estadisticas("All pairs", separaciones, total, columna, columnas_incumplimiento)]
     grupos, orden = comun.grupos_principales(columna_grupos(separaciones, agrupacion), MAXIMO_GRUPOS,
                                              graficos.NOMBRE_RESTO)
     for nombre in orden:
-        filas.append(fila_estadisticas(nombre, separaciones[grupos == nombre], columna, columnas_incumplimiento))
+        filas.append(fila_estadisticas(nombre, separaciones[grupos == nombre], total, columna,
+                                       columnas_incumplimiento))
     return filas
 
 
@@ -412,7 +418,7 @@ def contenido(filtrados, datos_periodo, hay_conexion):
                 "Distance statistics by group",
                 ["All pairs and the 10 groups with most pairs (the rest in Others). ", comun.termino("P95"),
                  ": 95th percentile. Measured is lower than Pairs when the leader had already left the radar "
-                 "data."],
+                 "data. Pairs: % of all the pairs. Measured and Infringing pairs: % of the pairs of the group."],
                 html.Div([selector_agrupacion(),
                           html.Div(tablas_estadisticas(separaciones, AGRUPACION_INICIAL), id=ID_ESTADISTICAS)]),
                 ancho_completo=True),

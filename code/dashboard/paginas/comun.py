@@ -29,6 +29,9 @@ TEXTO_NO = "No"
 VERDADERO = "True"
 FALSO = "False"
 
+# Unidad de los porcentajes, con un espacio que no se parte: así "%" no queda solo en la línea siguiente
+UNIDAD_PORCENTAJE = "\u00a0%"
+
 # Percentiles que se enseñan en las estadísticas
 PERCENTIL_95 = 0.95
 PERCENTIL_99 = 0.99
@@ -69,19 +72,29 @@ def porcentaje(cuenta, total):
     """Texto del porcentaje con un decimal ("5.9 %"), o "-" si no hay casos."""
     if total == 0:
         return "-"
-    return format(100 * cuenta / total, ".1f") + " %"
+    return format(100 * cuenta / total, ".1f") + UNIDAD_PORCENTAJE
 
 
 def dos_porcentajes(cuenta_1, cuenta_2, total):
     """Dos porcentajes en una sola cifra corta, para que quepan en una tarjeta: "8.6 / 91.4 %"."""
     if total == 0:
         return "-"
-    return format(100 * cuenta_1 / total, ".1f") + " / " + format(100 * cuenta_2 / total, ".1f") + " %"
+    return format(100 * cuenta_1 / total, ".1f") + " / " + format(100 * cuenta_2 / total, ".1f") + UNIDAD_PORCENTAJE
+
+
+def cuenta_y_porcentaje(cuenta, total):
+    """Texto de una cuenta con su porcentaje sobre el total: "497 (94.8 %)"."""
+    return str(cuenta) + " (" + porcentaje(cuenta, total) + ")"
+
+
+def cuenta_de_total(cuenta, total):
+    """Texto "2 of 523 (0.4 %)"."""
+    return str(cuenta) + " of " + str(total) + " (" + porcentaje(cuenta, total) + ")"
 
 
 def texto_de(cuenta, total, unidad):
-    """Texto "7 of 118 pairs"."""
-    return str(cuenta) + " of " + str(total) + " " + unidad
+    """Texto "7 of 118 pairs (5.9 %)"."""
+    return str(cuenta) + " of " + str(total) + " " + unidad + " (" + porcentaje(cuenta, total) + ")"
 
 
 def numero(valor, decimales, unidad=""):
@@ -368,12 +381,16 @@ def filas_tabla(tabla, columnas, decimales):
     return filas
 
 
-def celda_cuenta(cuenta, total):
-    """Celda "x of N" de una tabla resumen: verde si es 0 y roja si hay alguno."""
-    clase = "celda-bien"
+def clase_celda(cuenta):
+    """Clase CSS de una celda de incumplimientos: verde si es 0 y roja si hay alguno."""
     if cuenta > 0:
-        clase = "celda-mal"
-    return html.Td(str(cuenta) + " of " + str(total), className=clase)
+        return "celda-mal"
+    return "celda-bien"
+
+
+def celda_cuenta(cuenta, total):
+    """Celda "2 of 523 (0.4 %)" de una tabla resumen: verde si es 0 y roja si hay alguno."""
+    return html.Td(cuenta_de_total(cuenta, total), className=clase_celda(cuenta))
 
 
 def celda_no_aplica():

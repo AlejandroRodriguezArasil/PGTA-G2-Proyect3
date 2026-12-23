@@ -55,7 +55,7 @@ CABECERAS_SENSIBILIDAD = ["Threshold (kt)", "NADP 1", "NADP 2", "Not classified 
 TEXTO_SENSIBILIDAD = ("With NADP 1 the IAS stays between V2 + 10 and V2 + 20 kt up to 3000 ft, so it changes about "
                       "10 kt at most. A 5 kt margin covers an IAS taken from a later detection, when the aircraft "
                       "may have started to accelerate: 15 kt. The table uses all the RWY 24L departures of the "
-                      "period, without the filters.")
+                      "period, without the filters; the percentages are over all of them.")
 
 
 def tabla_sensibilidad(sensibilidad):
@@ -63,7 +63,10 @@ def tabla_sensibilidad(sensibilidad):
     filas = []
     for indice in sensibilidad.index:
         fila = sensibilidad.loc[indice]
-        filas.append([str(fila["THRESHOLD_KT"]), str(fila["NADP_1"]), str(fila["NADP_2"]), str(fila["NA"])])
+        total = fila["NADP_1"] + fila["NADP_2"] + fila["NA"]
+        filas.append([str(fila["THRESHOLD_KT"]), comun.cuenta_y_porcentaje(fila["NADP_1"], total),
+                      comun.cuenta_y_porcentaje(fila["NADP_2"], total),
+                      comun.cuenta_y_porcentaje(fila["NA"], total)])
     return html.Div([html.P(TEXTO_SENSIBILIDAD, className="nota-tabla"),
                      comun.tabla_html(CABECERAS_SENSIBILIDAD, filas)])
 
@@ -123,8 +126,10 @@ def prueba_umbral(nadp, umbral):
     nadp_1, nadp_2 = cuentas(nueva)
     antes_1, antes_2 = cuentas(nadp)
     cambian = abs(nadp_1 - antes_1)
-    frase = ("With " + str(umbral) + " kt: " + str(nadp_1) + " NADP 1 and " + str(nadp_2) + " NADP 2 ("
-             + comun.porcentaje(nadp_1, nadp_1 + nadp_2) + " NADP 1). " + str(cambian)
+    clasificados = nadp_1 + nadp_2
+    frase = ("With " + str(umbral) + " kt: " + comun.cuenta_y_porcentaje(nadp_1, clasificados) + " NADP 1 and "
+             + comun.cuenta_y_porcentaje(nadp_2, clasificados) + " NADP 2. "
+             + comun.cuenta_y_porcentaje(cambian, clasificados)
              + " departures change procedure against the " + comun.numero(graficos.umbral_nadp(nadp), 0, "kt")
              + " of the results.")
     return html.Div([
@@ -166,7 +171,9 @@ def kpis(nadp):
                   ["Median ", comun.termino("IAS"), " at 800 ft"], "first 1 s sample at 800 ft or above"),
         comun.kpi(comun.numero(comun.mediana(nadp["IAS_3000_KT"].dropna()), 0, "kt"),
                   ["Median ", comun.termino("IAS"), " at 3000 ft"], "first 1 s sample at 3000 ft or above"),
-        comun.kpi(str(sin_clasificar), "Not classified (NA)", "no altitude or no IAS at 800 or 3000 ft"),
+        comun.kpi(str(sin_clasificar), "Not classified (NA)",
+                  comun.porcentaje(sin_clasificar, len(nadp)) + " of " + str(len(nadp))
+                  + " departures · no altitude or no IAS at 800 or 3000 ft"),
     ])
 
 
